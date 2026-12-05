@@ -1,0 +1,39 @@
+# Eclipse IDE
+.metadata/
+.settings/
+.project
+.classpath
+.factorypath
+.recommenders/
+RemoteSystemsTempFiles/
+Servers/
+
+# Compilação e build
+*.class
+bin/
+build/
+target/
+
+# Pacotes gerados (os .jar em AutoRentDesktop/jar/ são dependências e devem ficar no git)
+*.war
+*.ear
+*.nar
+*.zip
+*.tar.gz
+*.rar
+
+# Logs e temporários
+*.log
+*.tmp
+hs_err_pid*
+replay_pid*
+
+# Outras IDEs
+.idea/
+*.iml
+.vscode/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+*~
