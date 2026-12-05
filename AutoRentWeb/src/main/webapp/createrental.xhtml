@@ -3,8 +3,15 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:h="http://xmlns.jcp.org/jsf/html"
       xmlns:f="http://xmlns.jcp.org/jsf/core"
-      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:pt="http://xmlns.jcp.org/jsf/passthrough">
       
+	<!-- Acessório escolhido na listagem de acessórios (o veículo, ?vehicleId=, é lido pelo próprio RentalMB) -->
+	<f:metadata>
+		<f:viewParam name="accessoryId" value="#{rentalMB.accessoryId}" />
+		<f:viewAction action="#{rentalMB.loadSelection}" />
+	</f:metadata>
+	
 	<h:head>
 		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -26,7 +33,7 @@
 				<div class="page-header">
 					<div class="page-title-group">
 						<h1>Nova Locação de Veículo</h1>
-						<p>Selecione as agências de operação, escolha o automóvel desejado e adicione opcionais</p>
+						<p>Escolha o automóvel na frota, defina a agência de devolução, o período e adicione opcionais</p>
 					</div>
 				</div>
 
@@ -41,7 +48,7 @@
 						</div>
 						<div class="form-card-header-text">
 							<h2>Parâmetros da Reserva</h2>
-							<p>Informe a agência de origem, agência de destino e personalize o contrato</p>
+							<p>O veículo e a agência de retirada são definidos pela escolha feita na frota</p>
 						</div>
 					</div>
 
@@ -49,39 +56,74 @@
 						<h:form id="rentalForm">
 							<div class="rental-form-grid">
 								
-								<!-- Linha 1: Seletores de Agência de Retirada e Devolução (Duas Colunas Perfeitamente Alinhadas) -->
+								<!-- Mantém o veículo escolhido entre as requisições do formulário -->
+								<h:inputHidden id="vehicleId" value="#{rentalMB.vehicleId}" />
+
+								<!-- Linha 1: Veículo e Agência de Retirada (definidos na listagem da frota, sem alteração) -->
 								<div class="form-row two-columns">
 									<div class="form-group">
-										<h:outputLabel for="pickupAgency" value="Agência de Retirada *" styleClass="form-label" />
-										<h:selectOneMenu id="pickupAgency" value="#{rentalMB.pickupAgencyId}" required="true" requiredMessage="Selecione a agência de retirada" styleClass="form-control">
-											<f:selectItem itemLabel="Selecione a Agência de Retirada" itemValue="" />
-											<f:selectItems value="#{rentalMB.agenciesList}" var="a" itemLabel="#{a.name} - #{a.city}" itemValue="#{a.id}" />
-										</h:selectOneMenu>
+										<label class="form-label">Veículo da Frota *</label>
+										<h:panelGroup layout="block" styleClass="locked-field" rendered="#{not empty rentalMB.selectedVehicle}">
+											<i class="bi bi-lock-fill locked-field-icon"></i>
+											<div class="locked-field-text">
+												<strong>#{rentalMB.selectedVehicle.brand} #{rentalMB.selectedVehicle.model}</strong>
+												<span>#{rentalMB.selectedVehicle.category.category} • Placa #{rentalMB.selectedVehicle.plate} • R$ <h:outputText value="#{rentalMB.selectedVehicle.dailyRate}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="pt_BR" /></h:outputText>/dia</span>
+											</div>
+										</h:panelGroup>
+										<h:link outcome="listvehicle" styleClass="btn btn-secondary pick-vehicle-btn" rendered="#{empty rentalMB.selectedVehicle}">
+											<f:param name="accessoryId" value="#{rentalMB.accessoryId}" disable="#{empty rentalMB.accessoryId}" />
+											<i class="bi bi-car-front"></i> Escolher veículo na frota
+										</h:link>
 									</div>
-									
+
 									<div class="form-group">
-										<h:outputLabel for="returnAgency" value="Agência de Devolução *" styleClass="form-label" />
-										<h:selectOneMenu id="returnAgency" value="#{rentalMB.returnAgencyId}" required="true" requiredMessage="Selecione a agência de devolução" styleClass="form-control">
-											<f:selectItem itemLabel="Selecione a Agência de Devolução" itemValue="" />
-											<f:selectItems value="#{rentalMB.agenciesList}" var="a" itemLabel="#{a.name} - #{a.city}" itemValue="#{a.id}" />
-										</h:selectOneMenu>
+										<label class="form-label">Agência de Retirada *</label>
+										<h:panelGroup layout="block" styleClass="locked-field" rendered="#{not empty rentalMB.selectedPickupAgency}">
+											<i class="bi bi-lock-fill locked-field-icon"></i>
+											<div class="locked-field-text">
+												<strong>#{rentalMB.selectedPickupAgency.name}</strong>
+												<span>#{rentalMB.selectedPickupAgency.city} • #{rentalMB.selectedPickupAgency.address}</span>
+											</div>
+										</h:panelGroup>
+										<h:link outcome="listvehicle" styleClass="btn btn-secondary pick-vehicle-btn" rendered="#{empty rentalMB.selectedPickupAgency}">
+											<f:param name="accessoryId" value="#{rentalMB.accessoryId}" disable="#{empty rentalMB.accessoryId}" />
+											<i class="bi bi-car-front"></i> Escolher veículo na frota
+										</h:link>
 									</div>
 								</div>
-								
-								<!-- Linha 2: Veículo Disponível na Frota -->
+
+								<!-- Linha 2: Agência de Devolução -->
 								<div class="form-group">
-									<h:outputLabel for="vehicle" value="Veículo da Frota *" styleClass="form-label" />
-									<h:selectOneMenu id="vehicle" value="#{rentalMB.vehicleId}" required="true" requiredMessage="Selecione um veículo" styleClass="form-control">
-										<f:selectItem itemLabel="Selecione o Veículo Disponível" itemValue="" />
-										<f:selectItems value="#{rentalMB.availableVehiclesList}" var="v" itemLabel="#{v.brand} #{v.model} • Placa: #{v.plate} • R$ #{v.dailyRate}/dia" itemValue="#{v.id}" />
+									<h:outputLabel for="returnAgency" value="Agência de Devolução *" styleClass="form-label" />
+									<h:selectOneMenu id="returnAgency" value="#{rentalMB.returnAgencyId}" required="true" requiredMessage="Selecione a agência de devolução" styleClass="form-control">
+										<f:selectItem itemLabel="Selecione a Agência de Devolução" itemValue="" />
+										<f:selectItems value="#{rentalMB.agenciesList}" var="a" itemLabel="#{a.name} - #{a.city}" itemValue="#{a.id}" />
 									</h:selectOneMenu>
 								</div>
-								
-								<!-- Linha 3: Acessórios Opcionais -->
+
+								<!-- Linha 3: Período da Locação (Data de Retirada e Data de Devolução) -->
+								<div class="form-row two-columns">
+									<div class="form-group">
+										<h:outputLabel for="pickupDate" value="Data de Retirada *" styleClass="form-label" />
+										<h:inputText id="pickupDate" value="#{rentalMB.pickupDate}" required="true" requiredMessage="Informe a data de retirada" converterMessage="Data de retirada inválida" styleClass="form-control" pt:type="date" pt:min="#{rentalMB.today}">
+											<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+										</h:inputText>
+									</div>
+
+									<div class="form-group">
+										<h:outputLabel for="dueDate" value="Data de Devolução *" styleClass="form-label" />
+										<h:inputText id="dueDate" value="#{rentalMB.dueDate}" required="true" requiredMessage="Informe a data de devolução" converterMessage="Data de devolução inválida" styleClass="form-control" pt:type="date" pt:min="#{rentalMB.today}">
+											<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+										</h:inputText>
+									</div>
+								</div>
+
+								<!-- Linha 4: Acessórios Opcionais -->
 								<div class="form-group">
 									<label class="form-label">Acessórios Opcionais</label>
 									<div class="accessories-container">
 										<h:selectManyCheckbox id="selectedAccessoryIds" value="#{rentalMB.selectedAccessoryIds}" layout="pageDirection" styleClass="accessories-checkbox-list">
+											<f:converter converterId="jakarta.faces.Long" />
 											<f:selectItems value="#{rentalMB.accessoriesList}" var="acc" itemLabel="#{acc.description} (+ R$ #{acc.dailyRate}/dia)" itemValue="#{acc.id}" />
 										</h:selectManyCheckbox>
 									</div>
@@ -90,7 +132,7 @@
 							
 							<div class="form-actions">
 								<h:link outcome="dashboard" value="Cancelar" styleClass="btn btn-secondary" />
-								<h:commandButton id="btnConfirmRental" value="Confirmar Reserva" action="#{rentalMB.createRental}" styleClass="btn btn-primary btn-lg" />
+								<h:commandButton id="btnConfirmRental" value="Confirmar Reserva" action="#{rentalMB.createRental}" styleClass="btn btn-primary btn-lg" disabled="#{empty rentalMB.selectedVehicle}" />
 							</div>
 						</h:form>
 					</div>

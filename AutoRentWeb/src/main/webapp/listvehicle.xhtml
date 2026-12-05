@@ -5,6 +5,13 @@
       xmlns:f="http://xmlns.jcp.org/jsf/core"
       xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
 	
+	<!-- Parâmetros recebidos pela URL: agência pré-filtrada (vinda da listagem de agências) e acessório escolhido previamente -->
+	<f:metadata>
+		<f:viewParam name="agencyId" value="#{vehicleMB.selectedAgencyId}" />
+		<f:viewParam name="accessoryId" value="#{vehicleMB.accessoryId}" />
+		<f:viewAction action="#{vehicleMB.filter}" />
+	</f:metadata>
+	
 	<h:head>
 		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -44,7 +51,7 @@
 			    	</div>
 
 			        <h:form id="filterForm">
-			            <h:panelGrid columns="4" cellpadding="5">
+			            <h:panelGrid columns="6" cellpadding="5">
 			                <h:outputLabel for="cat" value="Categoria:" />
 			                <h:selectOneMenu id="cat" value="#{vehicleMB.selectedCategory}">
 			                    <f:selectItem itemLabel="Todas as Categorias" itemValue="" />
@@ -56,6 +63,12 @@
 			                    <f:selectItem itemLabel="Todos os Status" itemValue="" />
 			                    <f:selectItems value="#{vehicleMB.status}" var="s" itemLabel="#{s.status}" itemValue="#{s}" />
 			                </h:selectOneMenu>
+			
+			                <h:outputLabel for="agency" value="Agência:" />
+			                <h:selectOneMenu id="agency" value="#{vehicleMB.selectedAgencyId}">
+			                    <f:selectItem itemLabel="Todas as Agências" itemValue="" />
+			                    <f:selectItems value="#{vehicleMB.agenciesList}" var="a" itemLabel="#{a.name} - #{a.city}" itemValue="#{a.id}" />
+			                </h:selectOneMenu>
 			            </h:panelGrid>
 			            
 			            <div class="filter-buttons">
@@ -65,45 +78,72 @@
 			        </h:form>
 			    </div>
 			
-			    <!-- Tabela de Listagem de Veículos -->
-			    <div class="table-responsive">
-				    <h:form id="vehicleTableForm">
-				        <h:dataTable value="#{vehicleMB.vehiclesList}" var="v" styleClass="data-table">
-				            <h:column>
-				                <f:facet name="header">ID</f:facet> 
-				                <strong>##{v.id}</strong>
-				            </h:column>
-				            <h:column>
-				                <f:facet name="header">Placa</f:facet> 
-				                <span class="plate-badge">#{v.plate}</span>
-				            </h:column>
-				            <h:column>
-				                <f:facet name="header">Marca</f:facet> #{v.brand}
-				            </h:column>
-				            <h:column>
-				                <f:facet name="header">Modelo</f:facet> 
-				                <strong>#{v.model}</strong>
-				            </h:column>
-				            <h:column>
-				                <f:facet name="header">Ano</f:facet> #{v.year}
-				            </h:column>
-				            <h:column>
-				                <f:facet name="header">Categoria</f:facet> #{v.category.category}
-				            </h:column>
-				            <h:column>
-				                <f:facet name="header">Diária</f:facet> 
-				                <strong>R$ #{v.dailyRate}</strong>
-				            </h:column>
-				            <h:column>
-				                <f:facet name="header">Status</f:facet> 
-				                <span class="status-pill status-#{v.status.status}"> #{v.status.status} </span>
-				            </h:column>
-				            <h:column>
-				                <f:facet name="header">Agência Alocada</f:facet> 
-				                <i class="bi bi-geo-alt text-muted cell-icon"></i> #{v.agency.name}
-				            </h:column>
-				        </h:dataTable>
-				    </h:form>
+			    <!-- Catálogo de Veículos em Cards -->
+			    <div class="catalog-grid">
+			    	<ui:repeat value="#{vehicleMB.vehiclesList}" var="v">
+			    		<article class="catalog-card">
+			    			<span class="catalog-card-id">##{v.id}</span>
+			    			<h3 class="catalog-card-title">#{v.brand} #{v.model}</h3>
+			    			<p class="catalog-card-subtitle">#{v.category.category} • Ano #{v.year}</p>
+
+			    			<!-- Ilustração conforme a categoria (Carro, Moto ou Utilitário) -->
+			    			<div class="catalog-card-visual #{v.category.name() == 'MOTORCYCLE' ? 'visual-moto' : (v.category.name() == 'UTILITY' ? 'visual-utility' : 'visual-car')}">
+			    				<ui:fragment rendered="#{v.category.name() != 'MOTORCYCLE'}">
+			    					<i class="bi #{v.category.name() == 'UTILITY' ? 'bi-truck' : 'bi-car-front-fill'}"></i>
+			    				</ui:fragment>
+			    				<!-- Bootstrap Icons não possui ícone de moto: ilustração em SVG inline -->
+			    				<ui:fragment rendered="#{v.category.name() == 'MOTORCYCLE'}">
+			    					<svg class="catalog-moto-icon" width="120" height="75" viewBox="0 0 64 40" aria-hidden="true">
+			    						<circle cx="12" cy="29" r="8.5" fill="none" stroke="currentColor" stroke-width="4" />
+			    						<circle cx="52" cy="29" r="8.5" fill="none" stroke="currentColor" stroke-width="4" />
+			    						<circle cx="12" cy="29" r="2.5" fill="currentColor" />
+			    						<circle cx="52" cy="29" r="2.5" fill="currentColor" />
+			    						<path d="M12 29 L22 19 H36 L40 25 H28 Z" fill="currentColor" />
+			    						<path d="M21 15 H33 a3 3 0 0 1 0 5 H21 Z" fill="currentColor" />
+			    						<path d="M35 17 L42 15 L46 21 L52 29" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+			    						<path d="M40 9 L45 8 M43 8 L45 15" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+			    					</svg>
+			    				</ui:fragment>
+			    			</div>
+
+			    			<div class="catalog-card-tags">
+			    				<div class="plate-badge">#{v.plate}</div>
+			    				<div class="status-pill status-#{v.status.name().toLowerCase()}">#{v.status.status}</div>
+			    			</div>
+
+			    			<p class="catalog-card-price">
+			    				R$ <h:outputText value="#{v.dailyRate}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="pt_BR" /></h:outputText>
+			    				<span class="unit-suffix">/dia</span>
+			    			</p>
+							
+							<p class="catalog-card-note">Agência #{v.agency.name}</p>
+							
+			    			<h:link outcome="createrental" value="Reserve agora" styleClass="btn btn-primary catalog-card-action" rendered="#{v.status.name() == 'AVAILABLE'}">
+			    				<f:param name="vehicleId" value="#{v.id}" />
+			    				<f:param name="accessoryId" value="#{vehicleMB.accessoryId}" disable="#{empty vehicleMB.accessoryId}" />
+			    			</h:link>
+			    			<h:outputText value="Indisponível" styleClass="btn catalog-card-action is-disabled" rendered="#{v.status.name() != 'AVAILABLE'}" />
+
+			    			<details class="catalog-card-details">
+			    				<summary><span class="label-show">Mostrar detalhes</span><span class="label-hide">Ocultar detalhes</span></summary>
+			    				<dl class="catalog-detail-list">
+			    					<div><dt><i class="bi bi-hash"></i>ID</dt><dd>#{v.id}</dd></div>
+			    					<div><dt><i class="bi bi-tag"></i>Marca</dt><dd>#{v.brand}</dd></div>
+			    					<div><dt><i class="bi bi-card-text"></i>Modelo</dt><dd>#{v.model}</dd></div>
+			    					<div><dt><i class="bi bi-calendar3"></i>Ano</dt><dd>#{v.year}</dd></div>
+			    					<div><dt><i class="bi bi-grid"></i>Categoria</dt><dd>#{v.category.category}</dd></div>
+			    					<div><dt><i class="bi bi-credit-card-2-front"></i>Placa</dt><dd>#{v.plate}</dd></div>
+			    					<div><dt><i class="bi bi-activity"></i>Status</dt><dd>#{v.status.status}</dd></div>
+			    					<div><dt><i class="bi bi-geo-alt"></i>Agência alocada</dt><dd>#{v.agency.name}</dd></div>
+			    				</dl>
+			    			</details>
+
+			    		</article>
+			    	</ui:repeat>
+
+			    	<h:panelGroup layout="block" styleClass="catalog-empty" rendered="#{empty vehicleMB.vehiclesList}">
+			    		<i class="bi bi-car-front"></i> Nenhum veículo encontrado para os filtros selecionados.
+			    	</h:panelGroup>
 			    </div>
 
 			</div>

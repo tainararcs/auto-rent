@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import trcs.autorent.enums.VehicleStatus;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.Agency;
 
 /**
@@ -16,7 +17,8 @@ import trcs.autorent.model.Agency;
 @Stateless
 @Remote(IAgency.class)
 public class AgencySB implements IAgency {
-
+	private static String ERROR_AGENCY_DATA = "Informe os dados da agência";
+	
 	@PersistenceContext(unitName = "autorent")
 	private EntityManager em;
 	
@@ -24,20 +26,22 @@ public class AgencySB implements IAgency {
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean create(Agency agency) {
-		if (agency == null) return false;
+	public Agency create(Agency agency) throws BusinessException {
+		if (agency == null) throw new BusinessException(ERROR_AGENCY_DATA);
 		em.persist(agency);
-		return true;
+		em.flush();
+		return detachForTransfer(agency);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean update(Agency agency) {
-		if (agency == null) return false;
-		em.merge(agency);
-		return true;
+	public Agency update(Agency agency) throws BusinessException {
+		if (agency == null) throw new BusinessException(ERROR_AGENCY_DATA);
+		Agency merged = em.merge(agency);
+		em.flush();
+		return detachForTransfer(merged);
 	}
 
 	/**
@@ -83,7 +87,7 @@ public class AgencySB implements IAgency {
 	 * @param category A categoria do veículo
 	 * @return Lista de agências correspondentes
 	 */
-	public List<Agency> getAgenciesWithAvailableVehiclesByCategory(String category) {
+	public List<Agency> getAgenciesAvailableVehiclesByCategory(String category) {
 		TypedQuery<Agency> query = em.createQuery(
 				"SELECT DISTINCT v.agency FROM Vehicle v WHERE v.category = :category AND v.status = :status", 
 				Agency.class
@@ -91,5 +95,15 @@ public class AgencySB implements IAgency {
 		query.setParameter("category", category);
 		query.setParameter("status", VehicleStatus.AVAILABLE);
 	    return query.getResultList();
+	}
+
+	/**
+	 * Desanexa a agência antes de limpar a lista de veículos, 
+	 * para que ela possa ser enviada ao cliente remoto sem coleções do Hibernate.
+	 */
+	private Agency detachForTransfer(Agency agency) {
+		em.detach(agency);
+		agency.setVehiclesList(null);
+		return agency;
 	}
 }

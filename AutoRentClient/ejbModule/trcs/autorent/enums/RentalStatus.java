@@ -15,7 +15,7 @@ public enum RentalStatus {
     COMPLETED("Finalizado"),
     
     /** Locação cancelada antes ou durante o processo. */
-    CANCELED("Cancledo");
+    CANCELED("Canceledo");
 	
 	/** Descrição textual legível do status. */
 	private final String status;

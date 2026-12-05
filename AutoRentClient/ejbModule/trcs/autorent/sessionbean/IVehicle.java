@@ -46,4 +46,15 @@ public interface IVehicle extends Crud<Vehicle> {
      * @return true se a atualização for bem-sucedida, false caso contrário
      */
     boolean updateStatus(Long vehicleId, VehicleStatus status);
+
+    /**
+     * Lista veículos aplicando filtros opcionais e combináveis (filtros nulos são ignorados).
+     * Sem nenhum filtro, retorna todos os veículos.
+     *
+     * @param agencyId ID da agência 
+     * @param category Categoria 
+     * @param status Status 
+     * @return Lista de veículos que atendem a todos os filtros informados
+     */
+    List<Vehicle> search(Long agencyId, VehicleCategory category, VehicleStatus status);
 }

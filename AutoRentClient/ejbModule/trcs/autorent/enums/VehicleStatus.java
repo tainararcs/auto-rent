@@ -18,7 +18,7 @@ public enum VehicleStatus {
 	RESERVED("Reservado"),
 	
 	/** Veículo imobilizado na oficina para reparos ou revisões. */
-	MAINTENANCE("Em Manutenção");
+	MAINTENANCE("Manutenção");
 	
 	/** Descrição textual legível do status operacional. */
 	private final String status;

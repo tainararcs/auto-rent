@@ -7,6 +7,7 @@ import jakarta.ejb.EJB;
 import jakarta.enterprise.context.SessionScoped;
 import jakarta.inject.Named;
 import trcs.autorent.enums.UserType;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.User;
 import trcs.autorent.sessionbean.IUser;
 
@@ -78,7 +79,11 @@ public class UserMB implements Serializable {
 	 */
 	public String signin() {
 		user.setType(UserType.CLIENT);
-		iUser.create(user);
+		try {
+			iUser.create(user);
+		} catch (BusinessException e) {
+			return null; // Permanece na página de cadastro.
+		}
 		this.user = new User();
 		return "login?faces-redirect=true";
 	}

@@ -2,6 +2,8 @@ package trcs.autorent.sessionbean;
 
 import java.util.List;
 
+import trcs.autorent.exception.BusinessException;
+
 /**
  * Interface genérica para operações de CRUD (Create, Read, Update, Delete).
  * 
@@ -13,17 +15,19 @@ public interface Crud<T> {
 	 * Persiste uma nova entidade no sistema.
 	 * 
 	 * @param t A entidade a ser criada
-	 * @return true se a operação for bem-sucedida, false caso contrário
+	 * @return A entidade persistida (com o ID gerado)
+	 * @throws BusinessException Se alguma regra de negócio for violada
 	 */
-	boolean create(T t);
+	T create(T t) throws BusinessException;
 	
 	/**
 	 * Atualiza os dados de uma entidade existente.
 	 * 
 	 * @param t A entidade com os dados atualizados
-	 * @return true se a operação for bem-sucedida, false caso contrário
+	 * @return A entidade atualizada
+	 * @throws BusinessException Se alguma regra de negócio for violada
 	 */
-	boolean update(T t);
+	T update(T t) throws BusinessException;
 	
 	/**
 	 * Remove uma entidade do sistema com base no seu identificador único.

@@ -7,6 +7,7 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.Accessory;
 
 /**
@@ -15,6 +16,7 @@ import trcs.autorent.model.Accessory;
 @Stateless
 @Remote(IAccessory.class)
 public class AccessorySB implements IAccessory {
+	private static String ERROR_ACCESSORY_DATA = "Informe os dados do acessório";
 	
 	@PersistenceContext(unitName = "autorent")
 	private EntityManager em;
@@ -23,20 +25,22 @@ public class AccessorySB implements IAccessory {
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean create(Accessory accessory) {
-		if (accessory == null) return false;
+	public Accessory create(Accessory accessory) throws BusinessException {
+		if (accessory == null) throw new BusinessException(ERROR_ACCESSORY_DATA);
 		em.persist(accessory);
-		return true;
+		em.flush();
+		return detachForTransfer(accessory);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean update(Accessory accessory) {
-		if (accessory == null) return false;
-		em.merge(accessory);
-		return true;
+	public Accessory update(Accessory accessory) throws BusinessException {
+		if (accessory == null) throw new BusinessException(ERROR_ACCESSORY_DATA);
+		Accessory merged = em.merge(accessory);
+		em.flush();
+		return detachForTransfer(merged);
 	}
 	
 	/**
@@ -74,4 +78,13 @@ public class AccessorySB implements IAccessory {
 	    return accessories;
 	}
 
+	/**
+	 * Desanexa o acessório antes de limpar a lista de veículos, 
+	 * para que ele possa ser enviado ao cliente remoto sem coleções do Hibernate.
+	 */
+	private Accessory detachForTransfer(Accessory accessory) {
+		em.detach(accessory);
+		accessory.setVehiclesList(null);
+		return accessory;
+	}
 }

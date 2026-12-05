@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import trcs.autorent.enums.UserType;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.User;
 import trcs.autorent.util.Utils;
 
@@ -18,6 +19,7 @@ import trcs.autorent.util.Utils;
 @Stateful
 @Remote({IUser.class, IAuth.class})
 public class UserSB implements IUser {
+	private static String ERROR_USER_DATA = "Informe os dados do usuário";
 
 	@PersistenceContext(unitName = "autorent")
 	private EntityManager em;
@@ -27,22 +29,24 @@ public class UserSB implements IUser {
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean create(User user) {
-	    if (user == null) return false; 
+	public User create(User user) throws BusinessException {
+	    if (user == null) throw new BusinessException(ERROR_USER_DATA);
 	    String passwordHash = Utils.getHashPassword(user.getPasswordHash());
 	    user.setPasswordHash(passwordHash);
 	    em.persist(user);
-	    return true;
+	    em.flush();
+	    return detachForTransfer(user);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean update(User user) {
-		if (user == null) return false; 
-		em.merge(user);
-		return true;
+	public User update(User user) throws BusinessException {
+		if (user == null) throw new BusinessException(ERROR_USER_DATA);
+		User merged = em.merge(user);
+		em.flush();
+		return detachForTransfer(merged);
 	}
 	
 	/**
@@ -118,7 +122,7 @@ public class UserSB implements IUser {
 		query.setParameter("email", email);
 		query.setParameter("password", Utils.getHashPassword(password));
 		
-		// Utiliza getResultList em vez de getSingleResult para evitar NoResultException quando o login falha
+		// Utiliza getResultList em vez de getSingleResult para evitar NoResultException quando o login falha.
 		List<User> results = query.getResultList();
 		if (results == null || results.isEmpty()) return null;
 		
@@ -155,4 +159,13 @@ public class UserSB implements IUser {
 		return loggedUser;
 	}
 
+	/**
+	 * Desanexa o usuário antes de limpar a lista de locações, 
+	 * para que ele possa ser enviado ao cliente remoto sem coleções do Hibernate.
+	 */
+	private User detachForTransfer(User user) {
+		em.detach(user);
+		user.setRentalsList(null);
+		return user;
+	}
 }

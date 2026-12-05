@@ -61,6 +61,9 @@ public class Rental implements Serializable {
 	@Column(nullable = false)
 	private LocalDate dueDate;
 	
+	/** Data em que ocorreu a retirada efetiva do veículo. */
+	private LocalDate actualPickupDate;
+
 	/** Data em que ocorreu a devolução real do veículo. */
 	private LocalDate returnDate;
 	
@@ -74,7 +77,11 @@ public class Rental implements Serializable {
 	private Double totalValue;
 
 	@ManyToMany
-	@JoinTable(name = "rental_accessory", joinColumns = @JoinColumn(name = "rental_id"), inverseJoinColumns = @JoinColumn(name = "accessory_id"))
+	@JoinTable(
+		name = "rental_accessory", 
+		joinColumns = @JoinColumn(name = "rental_id"), 
+		inverseJoinColumns = @JoinColumn(name = "accessory_id")
+	)
 	private List<Accessory> accessoriesList;
 	
 	/**
@@ -83,29 +90,56 @@ public class Rental implements Serializable {
 	public Rental() {}
 
 	/**
-     * Construtor que inicializa a locação definindo o cliente, veículo e as agências envolvidas, 
-     * calculando automaticamente as datas iniciais padrão e o valor total estimado.
-     * 
+     * Construtor que inicializa a locação definindo o cliente, veículo, as agências envolvidas e o
+     * período escolhido pelo utilizador, calculando o valor total estimado com base nas diárias.
+     *
      * @param client Cliente que está efetuando a locação
      * @param vehicle Veículo a ser alugado
      * @param pickupAgency Agência de retirada
      * @param returnAgency Agência de devolução
+     * @param pickupDate Data de início (retirada) da locação
+     * @param dueDate Data de término (devolução prevista) da locação
      */
-	public Rental(User client, Vehicle vehicle, Agency pickupAgency, Agency returnAgency) {
+	public Rental(User client, Vehicle vehicle, Agency pickupAgency, Agency returnAgency, LocalDate pickupDate, LocalDate dueDate) {
 		this.client = client;
 		this.vehicle = vehicle;
 		this.pickupAgency = pickupAgency;
 		this.returnAgency = returnAgency;
-		
-		// Definição das datas do período de locação.
-		pickupDate = LocalDate.now();
-		dueDate = LocalDate.now().plusDays(3); 	// 3 dias de aluguel previsto.
-		returnDate = null; 						// Data de devolução real é nula.
+
+		// Definição das datas do período de locação informadas pelo utilizador.
+		this.pickupDate = pickupDate;
+		this.dueDate = dueDate;
+		returnDate = null; 		    	 // Data de devolução real é nula.
 		status = RentalStatus.RESERVED;
-      
+
 		// Cálculo do valor total com base na diária do veículo.
-	    long days = ChronoUnit.DAYS.between(pickupDate, dueDate);
-	    totalValue = ((days <= 0) ? days = 1 : days) * vehicle.getDailyRate();
+	    totalValue = getRentalDays() * vehicle.getDailyRate();
+	}
+
+	/**
+	 * Valida o período de locação informado.
+	 *
+	 * @param pickupDate Data de início (retirada)
+	 * @param dueDate Data de término (devolução prevista)
+	 * @return null se o período for válido, ou a mensagem de erro correspondente
+	 */
+	public static String validatePeriod(LocalDate pickupDate, LocalDate dueDate) {
+		if (pickupDate == null) return "Informe a data de retirada";
+		if (dueDate == null) return "Informe a data de devolução";
+		if (pickupDate.isBefore(LocalDate.now())) return "A data de retirada não pode ser anterior à data atual";
+		if (pickupDate.isAfter(dueDate)) return "A data de retirada não pode ser posterior à data de devolução";
+		return null;
+	}
+
+	/**
+	 * Retorna a quantidade de diárias do período de locação (mínimo de 1 diária).
+	 *
+	 * @return Número de diárias cobradas
+	 */
+	public long getRentalDays() {
+		if (pickupDate == null || dueDate == null) return 1;
+		long days = ChronoUnit.DAYS.between(pickupDate, dueDate);
+		return (days <= 0) ? 1 : days;
 	}
 
 	/**
@@ -235,6 +269,24 @@ public class Rental implements Serializable {
 	}
 
 	/**
+     * Retorna a data em que o veículo foi efetivamente retirado.
+     *
+     * @return Data de retirada efetiva (null enquanto não retirado)
+     */
+	public LocalDate getActualPickupDate() {
+		return actualPickupDate;
+	}
+
+	/**
+     * Define a data em que o veículo foi efetivamente retirado.
+     *
+     * @param actualPickupDate Data de retirada efetiva
+     */
+	public void setActualPickupDate(LocalDate actualPickupDate) {
+		this.actualPickupDate = actualPickupDate;
+	}
+
+	/**
      * Retorna a data real de devolução.
      * 
      * @return Data de devolução real
@@ -306,10 +358,11 @@ public class Rental implements Serializable {
 		String returnDateStr = (returnDate != null) ? returnDate.toString() : "Pendente";
 		String vehicleInfo = (vehicle != null) ? String.format("%s (%s)", vehicle.getModel(), vehicle.getPlate()) : "N/A";
 		String clientName = (client != null) ? client.getName() : "N/A";
-		String agencyName = (pickupAgency != null) ? pickupAgency.getName() : "N/A";
+		String pickupAgencyName = (pickupAgency != null) ? pickupAgency.getName() : "N/A";
+		String returnAgencyName = (returnAgency != null) ? returnAgency.getName() : "N/A";
 
-		return String.format("%d. Cliente: %s | Veículo: %s | Agência: %s | Período: %s a %s (Devolução: %s) | Status: %s | Total: R$ %1.2f",
-				id, clientName, vehicleInfo, agencyName, pickupDate, dueDate, returnDateStr, status.getStatus(), totalValue
+		return String.format("%d. Cliente: %s | Veículo: %s | Retirada: %s → Devolução: %s | Período: %s a %s (Devolvido em: %s) | Status: %s | Total: R$ %1.2f",
+				id, clientName, vehicleInfo, pickupAgencyName, returnAgencyName, pickupDate, dueDate, returnDateStr, status.getStatus(), totalValue
 		);
 	}
 	

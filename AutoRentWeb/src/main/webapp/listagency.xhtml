@@ -30,32 +30,37 @@
 					</div>
 				</div>
 
-				<!-- Tabela de Listagem de Agências -->
-				<div class="table-responsive">
-					<h:dataTable value="#{agencyMB.agenciesList}" var="a" styleClass="data-table">
-			            <h:column>
-			                <f:facet name="header">ID</f:facet> 
-			                <strong>##{a.id}</strong>
-			            </h:column>
-			            <h:column>
-			                <f:facet name="header">Agência</f:facet> 
-			                <strong class="cell-title">
-			                	<i class="bi bi-buildings-fill text-primary cell-icon-lg"></i>#{a.name}
-			                </strong>
-			            </h:column>
-			            <h:column>
-			                <f:facet name="header">Endereço Completo</f:facet> 
-			                <i class="bi bi-geo-alt text-muted cell-icon"></i>#{a.address}
-			            </h:column>
-			            <h:column>
-			                <f:facet name="header">Cidade / Polo</f:facet> 
-			                <strong>#{a.city}</strong>
-			            </h:column>
-			            <h:column>
-			                <f:facet name="header">Contato Telefônico</f:facet> 
-			                <i class="bi bi-telephone text-muted cell-icon"></i>#{a.phoneNumber}
-			            </h:column>
-			        </h:dataTable>
+				<!-- Catálogo de Agências em Cards -->
+				<div class="catalog-grid">
+					<ui:repeat value="#{agencyMB.agenciesList}" var="a">
+						<article class="catalog-card">
+							<span class="catalog-card-id">##{a.id}</span>
+							<h3 class="catalog-card-title">#{a.name}</h3>
+							<p class="catalog-card-subtitle">Cidade / Polo: #{a.city}</p>
+
+							<div class="catalog-card-visual">
+								<i class="bi bi-buildings-fill"></i>
+							</div>
+
+							<div class="catalog-card-tags">
+								<span class="catalog-chip"><i class="bi bi-geo-alt"></i>#{a.city}</span>
+								<span class="catalog-chip"><i class="bi bi-telephone"></i>#{a.phoneNumber}</span>
+							</div>
+
+							<p class="catalog-card-note"><i class="bi bi-geo-alt"></i>#{a.address}</p>
+							
+							<!-- Leva à frota já filtrada por esta agência -->
+							<h:link outcome="listvehicle" value="Reserve agora" styleClass="btn btn-primary catalog-card-action">
+								<f:param name="agencyId" value="#{a.id}" />
+							</h:link>
+
+						</article>
+					</ui:repeat>
+
+					<h:panelGroup layout="block" styleClass="catalog-empty" rendered="#{empty agencyMB.agenciesList}">
+						<i class="bi bi-buildings"></i>
+						Nenhuma agência cadastrada.
+					</h:panelGroup>
 				</div>
 			</div>
 		</main>

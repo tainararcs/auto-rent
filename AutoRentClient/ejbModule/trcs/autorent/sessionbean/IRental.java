@@ -4,6 +4,7 @@ import java.util.List;
 
 import jakarta.ejb.Remote;
 import trcs.autorent.enums.RentalStatus;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.Rental;
 
 /**
@@ -32,8 +33,9 @@ public interface IRental extends Crud<Rental> {
      * 
      * @param userId O ID do utilizador/cliente
      * @return Lista de locações do utilizador
+     * @throws BusinessException NOT_FOUND se o utilizador não existir
      */
-    List<Rental> getRentalsByUser(Long userId);
+    List<Rental> getRentalsByUser(Long userId) throws BusinessException;
     
     /**
      * Retorna as locações com base na cidade da agência de retirada.
@@ -45,17 +47,24 @@ public interface IRental extends Crud<Rental> {
 	
 	/**
 	 * Regista a retirada efetiva do veículo para uma determinada locação.
+	 * Altera-se o status da locação de RESERVED para ACTIVE e do veívulo de RESERVED para RENTED
+	 * Grava a data efetiva da retirada, muda a locação
 	 * 
 	 * @param rentalId O ID da locação
-	 * @return true se o registo for bem-sucedido, false caso contrário
+	 * @return A locação atualizada
+	 * @throws BusinessException NOT_FOUND (locação inexistente) ou CONFLICT (já retirada, finalizada ou cancelada)
 	 */
-	boolean registerPickup(Long rentalId);
+	Rental registerPickup(Long rentalId) throws BusinessException;
 	
 	/**
 	 * Regista a devolução efetiva do veículo para uma determinada locação.
+	 * A locação deve estar ACTIVE: grava a data de devolução, muda a locação para COMPLETED,
+	 * o veículo para AVAILABLE e transfere o veículo para a agência de devolução.
 	 * 
 	 * @param rentalId O ID da locação
-	 * @return true se o registo for bem-sucedido, false caso contrário
+	 * @param returnAgencyId Agência onde o veículo foi devolvido (null = agência prevista na locação)
+	 * @return A locação atualizada
+	 * @throws BusinessException NOT_FOUND (locação/agência inexistente) ou CONFLICT (não retirada ou já devolvida)
 	 */
-    boolean registerReturn(Long rentalId);
+    Rental registerReturn(Long rentalId, Long returnAgencyId) throws BusinessException;
 }

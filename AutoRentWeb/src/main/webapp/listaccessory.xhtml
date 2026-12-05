@@ -30,25 +30,36 @@
 					</div>
 				</div>
 
-				<!-- Tabela de Listagem de Acessórios -->
-				<div class="table-responsive">
-					<h:dataTable value="#{accessoryMB.accessoriesList}" var="a" styleClass="data-table">
-			            <h:column>
-			                <f:facet name="header">ID</f:facet> 
-			                <strong>##{a.id}</strong>
-			            </h:column>
-			            <h:column>
-			                <f:facet name="header">Item Opcional / Descrição</f:facet> 
-			                <strong class="cell-title">
-			                	<i class="bi bi-gear-wide-connected text-primary cell-icon-lg"></i>#{a.description}
-			                </strong>
-			            </h:column>
-			            <h:column>
-			                <f:facet name="header">Tarifa Diária</f:facet> 
-			                <strong class="price-highlight">R$ #{a.dailyRate}</strong>
-			                <span class="unit-suffix">/dia</span>
-			            </h:column>
-			        </h:dataTable>
+				<!-- Catálogo de Acessórios em Cards -->
+				<div class="catalog-grid">
+					<ui:repeat value="#{accessoryMB.accessoriesList}" var="a">
+						<article class="catalog-card">
+							<span class="catalog-card-id">##{a.id}</span>
+							<h3 class="catalog-card-title">#{a.description}</h3>
+							<p class="catalog-card-subtitle">Item Opcional</p>
+
+							<div class="catalog-card-visual">
+								<i class="bi bi-gear-wide-connected"></i>
+							</div>
+
+							<p class="catalog-card-price">
+								R$ <h:outputText value="#{a.dailyRate}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="pt_BR" /></h:outputText>
+								<span class="unit-suffix">/dia</span>
+							</p>
+
+							<!-- Abre o formulário de locação com este acessório já marcado -->
+							<h:link outcome="createrental" value="Adicionar à reserva" styleClass="btn btn-primary catalog-card-action">
+								<f:param name="accessoryId" value="#{a.id}" />
+							</h:link>
+
+							<p class="catalog-card-note">Equipamento opcional selecionável no momento da reserva</p>
+						</article>
+					</ui:repeat>
+
+					<h:panelGroup layout="block" styleClass="catalog-empty" rendered="#{empty accessoryMB.accessoriesList}">
+						<i class="bi bi-gear"></i>
+						Nenhum acessório cadastrado.
+					</h:panelGroup>
 				</div>
 			</div>
 		</main>
