@@ -9,6 +9,7 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
+import trcs.autorent.util.Utils;
 import jakarta.persistence.TypedQuery;
 import trcs.autorent.enums.RentalStatus;
 import trcs.autorent.enums.VehicleStatus;
@@ -32,7 +33,7 @@ public class RentalSB implements IRental {
 			"SELECT r FROM Rental r JOIN FETCH r.client JOIN FETCH r.vehicle JOIN FETCH r.vehicle.agency "
 			+ "JOIN FETCH r.pickupAgency JOIN FETCH r.returnAgency";
 
-	@PersistenceContext(unitName = "autorent")
+	@PersistenceContext(unitName = Utils.DATABASE_NAME)
 	private EntityManager em;
 
 	/**

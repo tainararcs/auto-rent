@@ -6,6 +6,7 @@ import jakarta.ejb.Remote;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import trcs.autorent.util.Utils;
 import jakarta.persistence.TypedQuery;
 import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.Accessory;
@@ -18,7 +19,7 @@ import trcs.autorent.model.Accessory;
 public class AccessorySB implements IAccessory {
 	private static String ERROR_ACCESSORY_DATA = "Informe os dados do acessório";
 	
-	@PersistenceContext(unitName = "autorent")
+	@PersistenceContext(unitName = Utils.DATABASE_NAME)
 	private EntityManager em;
 	
 	/**

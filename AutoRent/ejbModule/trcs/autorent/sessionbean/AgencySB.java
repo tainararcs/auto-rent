@@ -6,6 +6,7 @@ import jakarta.ejb.Remote;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import trcs.autorent.util.Utils;
 import jakarta.persistence.TypedQuery;
 import trcs.autorent.enums.VehicleStatus;
 import trcs.autorent.exception.BusinessException;
@@ -19,7 +20,7 @@ import trcs.autorent.model.Agency;
 public class AgencySB implements IAgency {
 	private static String ERROR_AGENCY_DATA = "Informe os dados da agência";
 	
-	@PersistenceContext(unitName = "autorent")
+	@PersistenceContext(unitName = Utils.DATABASE_NAME)
 	private EntityManager em;
 	
 	/**

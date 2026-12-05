@@ -9,6 +9,7 @@ import jakarta.ejb.Singleton;
 import jakarta.ejb.Startup;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import trcs.autorent.util.Utils;
 import trcs.autorent.enums.VehicleStatus;
 
 /**
@@ -20,7 +21,7 @@ import trcs.autorent.enums.VehicleStatus;
 @Remote(IFleet.class)
 public class FleetSB implements IFleet {
 
-    @PersistenceContext(unitName = "autorent") 
+    @PersistenceContext(unitName = Utils.DATABASE_NAME) 
     private EntityManager em;
 
     private long totalVehicles;
@@ -47,18 +48,22 @@ public class FleetSB implements IFleet {
         		"SELECT COUNT(v) FROM Vehicle v", 
         		Long.class
         ).getSingleResult();
+        
         totalAvailable = em.createQuery(
         		"SELECT COUNT(v) FROM Vehicle v WHERE v.status = :status", 
         		Long.class
 		).setParameter("status", VehicleStatus.AVAILABLE).getSingleResult();
+        
         totalRented = em.createQuery(
         		"SELECT COUNT(v) FROM Vehicle v WHERE v.status = :status", 
         		Long.class
 		).setParameter("status", VehicleStatus.RENTED).getSingleResult();
+        
         totalReserved = em.createQuery(
         		"SELECT COUNT(v) FROM Vehicle v WHERE v.status = :status", 
         		Long.class
         ).setParameter("status", VehicleStatus.RESERVED).getSingleResult();
+        
         totalMaintenance = em.createQuery(
         		"SELECT COUNT(v) FROM Vehicle v WHERE v.status = :status", 
         		Long.class

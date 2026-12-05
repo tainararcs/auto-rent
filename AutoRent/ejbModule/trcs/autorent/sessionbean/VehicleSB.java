@@ -9,6 +9,7 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
+import trcs.autorent.util.Utils;
 import jakarta.persistence.TypedQuery;
 import trcs.autorent.enums.VehicleCategory;
 import trcs.autorent.enums.VehicleStatus;
@@ -27,14 +28,12 @@ public class VehicleSB implements IVehicle {
 	/** Ano mínimo aceito para fabricação de um veículo. */
 	private static final long MIN_YEAR = 1950;
 
-	@PersistenceContext(unitName = "autorent")
+	@PersistenceContext(unitName = Utils.DATABASE_NAME)
 	private EntityManager em;
 
 	/**
-	 * Cadastra um novo veículo. 
-	 * Valida os campos, a unicidade da placa e a existência da agência 
-	 * (informada em {@code vehicle.getAgency().getId()}). 
-	 * O veículo é criado com status AVAILABLE.
+	 * Cadastra um novo veículo. Valida os campos, a unicidade da placa e a existência da agência 
+	 * (informada em {@code vehicle.getAgency().getId()}). O veículo é criado com status AVAILABLE.
 	 *
 	 * @throws BusinessException VALIDATION (dados inválidos), NOT_FOUND (agência) ou CONFLICT (placa repetida)
 	 */
@@ -255,7 +254,7 @@ public class VehicleSB implements IVehicle {
 		long maxYear = Year.now().getValue() + 1L;
 		if (v.getYear() == null) throw new BusinessException("Informe o ano do veículo");
 		if (v.getYear() < MIN_YEAR || v.getYear() > maxYear)
-			throw new BusinessException(String.format("O ano deve estar entre %d e %d" , MIN_YEAR, maxYear));
+			throw new BusinessException(String.format("O ano deve estar entre %d e %d", MIN_YEAR, maxYear));
 
 		if (v.getCategory() == null) throw new BusinessException("Informe a categoria do veículo");
 		if (v.getDailyRate() == null || v.getDailyRate() <= 0) throw new BusinessException("O valor da diária deve ser maior que zero");

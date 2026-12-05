@@ -47,8 +47,8 @@ public interface IRental extends Crud<Rental> {
 	
 	/**
 	 * Regista a retirada efetiva do veículo para uma determinada locação.
-	 * Altera-se o status da locação de RESERVED para ACTIVE e do veívulo de RESERVED para RENTED
-	 * Grava a data efetiva da retirada, muda a locação
+	 * Altera-se o status da locação de RESERVED para ACTIVE e do veívulo de RESERVED para RENTED.
+	 * Grava a data efetiva da retirada, muda a locação.
 	 * 
 	 * @param rentalId O ID da locação
 	 * @return A locação atualizada

@@ -21,7 +21,7 @@ import trcs.autorent.util.Utils;
 public class UserSB implements IUser {
 	private static String ERROR_USER_DATA = "Informe os dados do usuário";
 
-	@PersistenceContext(unitName = "autorent")
+	@PersistenceContext(unitName = Utils.DATABASE_NAME)
 	private EntityManager em;
 	private User loggedUser;
 	
@@ -65,7 +65,6 @@ public class UserSB implements IUser {
 	 */
 	@Override
 	public User findById(Long id) {
-		// Usa JPQL com query explícita em vez de em.find para evitar proxies do Hibernate.
 	    User user = em.find(User.class, id);
 	    if (user == null) return null;
 	    

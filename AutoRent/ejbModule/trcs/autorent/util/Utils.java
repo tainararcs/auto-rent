@@ -6,6 +6,12 @@ package trcs.autorent.util;
 public class Utils {
 
 	/**
+	 * Nome da persistence unit definida no persistence.xml.
+	 * Usada em anotações como @PersistenceContext.
+	 */
+	public static final String DATABASE_NAME = "autorent";
+
+	/**
 	 * Gera o hash de uma palavra-passe utilizando o método hash code básico.
 	 * 
 	 * @param password A palavra-passe em texto limpo
@@ -15,4 +21,5 @@ public class Utils {
 		if (password == null) return "";
 		return String.valueOf(password.hashCode());
 	}
+
 }
