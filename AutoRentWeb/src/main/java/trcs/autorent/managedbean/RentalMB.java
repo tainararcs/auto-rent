@@ -25,7 +25,7 @@ import trcs.autorent.sessionbean.IUser;
 import trcs.autorent.sessionbean.IVehicle;
 
 /**
- * Managed Bean com escopo de sessão para gerir o fluxo de locações e formulários na camada web (JSF).
+ * Managed Bean com escopo de sessão para gerir o fluxo de locações e formulários na camada web.
  */
 @RequestScoped
 @Named("rentalMB")

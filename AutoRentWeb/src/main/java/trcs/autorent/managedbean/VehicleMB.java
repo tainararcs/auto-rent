@@ -16,7 +16,7 @@ import trcs.autorent.sessionbean.IAgency;
 import trcs.autorent.sessionbean.IVehicle;
 
 /**
- * Managed Bean com escopo de requisição para gerir a listagem e filtragem de veículos na camada web (JSF).
+ * Managed Bean com escopo de requisição para gerir a listagem e filtragem de veículos na camada web.
  */
 @RequestScoped
 @Named("vehicleMB")

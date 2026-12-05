@@ -12,7 +12,7 @@ import trcs.autorent.model.User;
 import trcs.autorent.sessionbean.IUser;
 
 /**
- * Managed Bean com escopo de sessão para gerir a autenticação e o registo de utilizadores no JSF.
+ * Managed Bean com escopo de sessão para gerir a autenticação e o registo de utilizadores.
  */
 @SessionScoped
 @Named("userMB")

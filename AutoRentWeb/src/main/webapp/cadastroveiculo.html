@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoRent - Cadastro de Veículo</title>
+<link rel="stylesheet" href="resources/css/app.css">
+<link rel="icon" href="resources/icon/icon-car.png" type="image/png">
+<style>
+	[hidden] { display: none !important; }
+
+	/* Página avulsa (sem o menu lateral do JSF): a barra superior e o conteúdo ocupam a largura toda. */
+	.app-topbar, .main-content { margin-left: 0; }
+	.form-card { max-width: 760px; }
+	.form-grid { display: flex; flex-direction: column; gap: 1.5rem; }
+	.field-hint { font-size: 0.75rem; color: var(--text-muted); }
+	.api-tag { font-family: var(--font-mono); font-size: 0.75rem; background: var(--primary-soft); color: var(--primary-dark); padding: 0.125rem 0.5rem; border-radius: var(--radius-sm); }
+
+	/* Mensagem de erro devolvida pela API */
+	.messages { max-width: 760px; margin: 0 auto 1.5rem; flex-direction: row; align-items: flex-start; gap: 0.75rem; }
+	.messages i { font-size: 1.125rem; color: #DC2626; }
+	.messages strong { display: block; }
+
+	/* Cartão de resultado (sucesso) */
+	.result-card .form-card-header { background: var(--status-available-bg); border-bottom-color: var(--status-available-border); }
+	.result-card .form-card-header-icon { background: #FFFFFF; color: var(--status-available-dot); }
+	.result-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1.75rem; }
+	.result-summary h3 { font-size: 1.375rem; color: var(--navy-900); margin-right: auto; }
+	.detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+	.detail-item { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.875rem 1rem; }
+	.detail-item span { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+	.detail-item strong { display: block; margin-top: 0.25rem; font-size: 0.9375rem; color: var(--navy-900); }
+	.json-box { margin-top: 1.5rem; }
+	.json-box summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); }
+	.json-box pre { margin-top: 0.75rem; padding: 1rem; background: var(--navy-900); color: #E2E8F0; border-radius: var(--radius-md); font-size: 0.8125rem; overflow-x: auto; }
+
+	@media (max-width: 720px) {
+		.detail-grid { grid-template-columns: 1fr 1fr; }
+	}
+</style>
+</head>
+
+<body class="app-body">
+	<!-- Barra superior no mesmo estilo das páginas do sistema -->
+	<header class="app-topbar">
+		<div class="topbar-left">
+			<div class="topbar-breadcrumb">
+				<i class="bi bi-shield-check text-primary"></i>
+				<span>AutoRent • <strong>API REST</strong></span>
+			</div>
+		</div>
+		<div class="topbar-right">
+			<a href="listvehicle.xhtml" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Voltar para a frota</a>
+		</div>
+	</header>
+
+	<main class="main-content">
+		<div class="content-wrapper">
+
+			<div class="page-header" style="max-width: 760px; margin-left: auto; margin-right: auto;">
+				<div class="page-title-group">
+					<h1>Cadastro de Veículo</h1>
+					<p>Formulário HTML enviado para <span class="api-tag">POST /api/veiculos</span></p>
+				</div>
+			</div>
+
+			<!-- Erro devolvido pela API (400, 404 ou 409) -->
+			<div id="erro" class="messages" role="alert" hidden>
+				<i class="bi bi-exclamation-octagon-fill"></i>
+				<div>
+					<strong id="erro-titulo"></strong>
+					<span id="erro-mensagem"></span>
+				</div>
+			</div>
+
+			<!-- Formulário de cadastro (funciona também sem JavaScript, enviando direto para a API) -->
+			<div id="painel-formulario" class="form-card">
+				<div class="form-card-header">
+					<div class="form-card-header-icon"><i class="bi bi-car-front-fill"></i></div>
+					<div class="form-card-header-text">
+						<h2>Dados do Veículo</h2>
+						<p>O veículo é cadastrado com status Disponível na agência escolhida</p>
+					</div>
+				</div>
+
+				<div class="form-card-body">
+					<form id="form" method="post" action="api/veiculos">
+						<div class="form-grid">
+							<div class="form-row two-columns">
+								<div class="form-group">
+									<label class="form-label" for="placa">Placa *</label>
+									<input class="form-control" id="placa" name="placa" maxlength="10" required>
+									<span class="field-hint">Única na frota, até 10 caracteres</span>
+								</div>
+								<div class="form-group">
+									<label class="form-label" for="ano">Ano *</label>
+									<input class="form-control" id="ano" name="ano" type="number" min="1950" required>
+								</div>
+							</div>
+
+							<div class="form-row two-columns">
+								<div class="form-group">
+									<label class="form-label" for="marca">Marca *</label>
+									<input class="form-control" id="marca" name="marca" maxlength="50" required>
+								</div>
+								<div class="form-group">
+									<label class="form-label" for="modelo">Modelo *</label>
+									<input class="form-control" id="modelo" name="modelo" maxlength="50" required>
+								</div>
+							</div>
+
+							<div class="form-row two-columns">
+								<div class="form-group">
+									<label class="form-label" for="categoria">Categoria *</label>
+									<select class="form-control" id="categoria" name="categoria" required>
+										<option value="CAR">Carro</option>
+										<option value="MOTORCYCLE">Moto</option>
+										<option value="UTILITY">Utilitário</option>
+									</select>
+								</div>
+								<div class="form-group">
+									<label class="form-label" for="valorDiaria">Valor da diária (R$) *</label>
+									<input class="form-control" id="valorDiaria" name="valorDiaria" type="number" min="0.01" step="0.01" required>
+								</div>
+							</div>
+
+							<div class="form-group">
+								<label class="form-label" for="agenciaId">Agência *</label>
+								<select class="form-control" id="agenciaId" name="agenciaId" required>
+									<option value="">Carregando agências...</option>
+								</select>
+							</div>
+						</div>
+
+						<div class="form-actions">
+							<button type="reset" class="btn btn-secondary">Limpar</button>
+							<button type="submit" id="btn-cadastrar" class="btn btn-primary btn-lg"><i class="bi bi-check2-circle"></i> Cadastrar veículo</button>
+						</div>
+					</form>
+				</div>
+			</div>
+
+			<!-- Resultado do cadastro (201 Created) -->
+			<div id="painel-resultado" class="form-card result-card" hidden>
+				<div class="form-card-header">
+					<div class="form-card-header-icon"><i class="bi bi-check-circle-fill"></i></div>
+					<div class="form-card-header-text">
+						<h2>Veículo cadastrado com sucesso</h2>
+						<p id="resultado-http"></p>
+					</div>
+				</div>
+
+				<div class="form-card-body">
+					<div class="result-summary">
+						<h3 id="resultado-nome"></h3>
+						<span id="resultado-placa" class="plate-badge"></span>
+						<span id="resultado-status" class="status-pill"></span>
+					</div>
+
+					<div class="detail-grid">
+						<div class="detail-item"><span>Ano</span><strong id="resultado-ano"></strong></div>
+						<div class="detail-item"><span>Categoria</span><strong id="resultado-categoria"></strong></div>
+						<div class="detail-item"><span>Diária</span><strong id="resultado-diaria"></strong></div>
+						<div class="detail-item" style="grid-column: span 3;"><span>Agência</span><strong id="resultado-agencia"></strong></div>
+					</div>
+
+					<details class="json-box">
+						<summary>Ver resposta JSON da API</summary>
+						<pre id="resultado-json"></pre>
+					</details>
+
+					<div class="form-actions">
+						<a id="resultado-link" class="btn btn-secondary" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Abrir na API</a>
+						<button type="button" id="btn-novo" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Cadastrar outro veículo</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<script>
+		const CATEGORIAS = { CAR: 'Carro', MOTORCYCLE: 'Moto', UTILITY: 'Utilitário' };
+		const STATUS = {
+			AVAILABLE:   { texto: 'Disponível', classe: 'status-available' },
+			RENTED:      { texto: 'Alugado',    classe: 'status-rented' },
+			RESERVED:    { texto: 'Reservado',  classe: 'status-reserved' },
+			MAINTENANCE: { texto: 'Manutenção', classe: 'status-maintenance' }
+		};
+	
+		const form = document.getElementById('form');
+		const painelFormulario = document.getElementById('painel-formulario');
+		const painelResultado = document.getElementById('painel-resultado');
+		const botao = document.getElementById('btn-cadastrar');
+		const $ = id => document.getElementById(id);
+	
+		// Preenche a lista de agências consumindo a própria API REST (GET /api/agencias).
+		fetch('api/agencias')
+			.then(resposta => resposta.json())
+			.then(agencias => {
+				const select = $('agenciaId');
+				select.innerHTML = '';
+				select.add(new Option('Selecione a agência', ''));
+				agencias.forEach(a => select.add(new Option(a.nome + ' - ' + a.cidade, a.id)));
+			})
+			.catch(() => {
+				// Sem a lista, troca o select por um campo numérico para digitar o ID.
+				$('agenciaId').outerHTML = '<input class="form-control" id="agenciaId" name="agenciaId" type="number" min="1" placeholder="ID da agência" required>';
+			});
+	
+		// Envia o formulário para a API (application/x-www-form-urlencoded) e mostra o resultado na página.
+		form.addEventListener('submit', async (evento) => {
+			evento.preventDefault();
+			esconderErro();
+			botao.disabled = true;
+	
+			try {
+				const resposta = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+				const corpo = await resposta.json().catch(() => ({}));
+	
+				if (resposta.status === 201) mostrarResultado(corpo, resposta.headers.get('Location'));
+				else mostrarErro(resposta.status, corpo.message || 'Não foi possível cadastrar o veículo');
+			} catch (e) {
+				mostrarErro(null, 'Não foi possível conectar com a API');
+			} finally {
+				botao.disabled = false;
+			}
+		});
+	
+		$('btn-novo').addEventListener('click', () => {
+			form.reset();
+			painelResultado.hidden = true;
+			painelFormulario.hidden = false;
+			$('placa').focus();
+		});
+	
+		function mostrarResultado(veiculo, location) {
+			const status = STATUS[veiculo.status] || { texto: veiculo.status, classe: '' };
+	
+			$('resultado-http').textContent = 'HTTP 201 Created • ID ' + veiculo.id;
+			$('resultado-nome').textContent = veiculo.marca + ' ' + veiculo.modelo;
+			$('resultado-placa').textContent = veiculo.placa;
+			$('resultado-status').textContent = status.texto;
+			$('resultado-status').className = 'status-pill ' + status.classe;
+			$('resultado-ano').textContent = veiculo.ano;
+			$('resultado-categoria').textContent = CATEGORIAS[veiculo.categoria] || veiculo.categoria;
+			$('resultado-diaria').textContent = Number(veiculo.valorDiaria).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+			$('resultado-agencia').textContent = veiculo.agencia ? veiculo.agencia.nome + ' - ' + veiculo.agencia.cidade : veiculo.agenciaId;
+			$('resultado-json').textContent = JSON.stringify(veiculo, null, 2);
+			$('resultado-link').href = location || ('api/veiculos/' + veiculo.id);
+	
+			painelFormulario.hidden = true;
+			painelResultado.hidden = false;
+		}
+	
+		function mostrarErro(status, mensagem) {
+			const titulos = { 400: 'Dados inválidos', 404: 'Não encontrado', 409: 'Conflito' };
+			$('erro-titulo').textContent = status ? (titulos[status] || 'Erro') + ' (HTTP ' + status + ')' : 'Erro de conexão';
+			$('erro-mensagem').textContent = mensagem;
+			$('erro').hidden = false;
+			$('erro').scrollIntoView({ behavior: 'smooth', block: 'center' });
+		}
+	
+		function esconderErro() {
+			$('erro').hidden = true;
+		}
+	</script>
+</body>
+</html>
