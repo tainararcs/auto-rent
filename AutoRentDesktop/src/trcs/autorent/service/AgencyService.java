@@ -4,6 +4,7 @@ import java.util.List;
 
 import mos.io.InputOutput;
 import trcs.autorent.consts.Consts;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.Agency;
 import trcs.autorent.sessionbean.IAgency;
 
@@ -35,10 +36,12 @@ public class AgencyService {
 		String phoneNumber = InputOutput.readString("Número do Telefone:", Consts.CREATE_AGENCY);
 		
 		Agency agency = new Agency(name, address, city, phoneNumber);
-        if (!iAgency.create(agency)) {
-        	InputOutput.showError("Erro ao cadastrar agência", Consts.CREATE_USER);
+        try {
+        	iAgency.create(agency);
+        } catch (BusinessException e) {
+        	InputOutput.showError("Erro ao cadastrar agência: " + e.getMessage(), Consts.CREATE_USER);
         	return false;
-        }	
+        }
         
         InputOutput.showInfo("Agência cadastrado com sucesso!", Consts.CREATE_USER);
         return true;

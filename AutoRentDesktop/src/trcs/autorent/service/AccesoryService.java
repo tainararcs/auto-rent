@@ -4,6 +4,7 @@ import java.util.List;
 
 import mos.io.InputOutput;
 import trcs.autorent.consts.Consts;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.Accessory;
 import trcs.autorent.sessionbean.IAccessory;
 
@@ -33,7 +34,12 @@ public class AccesoryService {
 		Double dailyRate = Double.valueOf(InputOutput.readString("Taxa diária (R$):", Consts.CREATE_ACCESSORY));
 		
 		Accessory accessory = new Accessory(description, dailyRate, null);
-        iAccessory.create(accessory);
+        try {
+        	iAccessory.create(accessory);
+        } catch (BusinessException e) {
+        	InputOutput.showError("Erro ao cadastrar acessório: " + e.getMessage(), Consts.CREATE_ACCESSORY);
+        	return false;
+        }
         return true;
     }
     

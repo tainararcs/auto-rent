@@ -6,6 +6,7 @@ import mos.io.InputOutput;
 import trcs.autorent.consts.Consts;
 import trcs.autorent.enums.VehicleCategory;
 import trcs.autorent.enums.VehicleStatus;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.Agency;
 import trcs.autorent.model.Vehicle;
 import trcs.autorent.sessionbean.IAgency;
@@ -48,10 +49,12 @@ public class VehicleService {
         Agency agency = iAgency.findById(agencyId);
 		
         Vehicle vehicle = new Vehicle(plate, brand, model, year, category, dailyRate, agency, null);
-        if (!iVehicle.create(vehicle)) {
-        	InputOutput.showError("Erro ao cadastrar veículos", Consts.CREATE_VEHICLE);
+        try {
+        	iVehicle.create(vehicle);
+        } catch (BusinessException e) {
+        	InputOutput.showError("Erro ao cadastrar veículo: " + e.getMessage(), Consts.CREATE_VEHICLE);
         	return false;
-        }	
+        }
         
         InputOutput.showInfo("Veículo cadastrado com sucesso!", Consts.CREATE_VEHICLE);
         return true;

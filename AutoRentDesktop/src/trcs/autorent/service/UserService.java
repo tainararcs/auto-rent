@@ -5,6 +5,7 @@ import java.util.List;
 import mos.io.InputOutput;
 import trcs.autorent.consts.Consts;
 import trcs.autorent.enums.UserType;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.User;
 import trcs.autorent.sessionbean.IUser;
 
@@ -61,10 +62,12 @@ public class UserService {
 		String password = InputOutput.readString("Senha:", Consts.CREATE_USER);
 		
         User user = new User(name, cpf, email, password, UserType.CLIENT);
-        if (!iUser.create(user)) {
-        	InputOutput.showError("Erro ao cadastrar cliente", Consts.CREATE_USER);
+        try {
+        	iUser.create(user);
+        } catch (BusinessException e) {
+        	InputOutput.showError("Erro ao cadastrar cliente: " + e.getMessage(), Consts.CREATE_USER);
         	return false;
-        }	
+        }
         
         InputOutput.showInfo("Cliente cadastrado com sucesso!", Consts.CREATE_USER);
         return true;
