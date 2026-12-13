@@ -211,6 +211,20 @@ public class RentalSB implements IRental {
 	 * {@inheritDoc}
 	 */
 	@Override
+	public List<Rental> getActiveRentalsByUser(Long userId) throws BusinessException {
+		if (userId == null) throw new BusinessException("Informe o ID do cliente");
+		if (em.find(User.class, userId) == null) throw new BusinessException(Type.NOT_FOUND, "Cliente " + userId + " não encontrado");
+
+		TypedQuery<Rental> query = em.createQuery(FETCH_ALL + " WHERE r.client.id = :userId AND r.status = :status ORDER BY r.id", Rental.class);
+		query.setParameter("userId", userId);
+		query.setParameter("status", RentalStatus.ACTIVE);
+		return detachForTransfer(query.getResultList());
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
 	public List<Rental> getRentalsByPickupCity(String city) {
 		TypedQuery<Rental> query = em.createQuery("SELECT r FROM Rental r JOIN FETCH r.pickupAgency JOIN FETCH r.client JOIN FETCH r.vehicle WHERE r.pickupAgency.city = :city", Rental.class);
 		query.setParameter("city", city);

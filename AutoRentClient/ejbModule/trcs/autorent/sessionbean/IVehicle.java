@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.ejb.Remote;
 import trcs.autorent.enums.VehicleCategory;
 import trcs.autorent.enums.VehicleStatus;
+import trcs.autorent.exception.BusinessException;
 import trcs.autorent.model.Agency;
 import trcs.autorent.model.Vehicle;
 
@@ -46,6 +47,31 @@ public interface IVehicle extends Crud<Vehicle> {
      * @return true se a atualização for bem-sucedida, false caso contrário
      */
     boolean updateStatus(Long vehicleId, VehicleStatus status);
+
+    /**
+     * Busca um veículo pela placa (sem diferenciar maiúsculas/minúsculas), já com a agência carregada.
+     *
+     * @param plate A placa do veículo
+     * @return O veículo encontrado ou null se não existir
+     */
+    Vehicle findByPlate(String plate);
+
+    /**
+     * Altera manualmente o status de um veículo, respeitando as regras de transição:
+     * <ul>
+     *   <li>AVAILABLE → MAINTENANCE e MAINTENANCE → AVAILABLE são permitidas;</li>
+     *   <li>RESERVED e RENTED só são alcançados/abandonados pelo fluxo de locação
+     *       (criação, retirada e devolução), nunca manualmente;</li>
+     *   <li>o veículo não pode ter locação reservada ou em andamento.</li>
+     * </ul>
+     *
+     * @param vehicleId O ID do veículo
+     * @param status O novo status
+     * @return O veículo atualizado
+     * @throws BusinessException VALIDATION (dados ausentes), NOT_FOUND (veículo inexistente)
+     *         ou CONFLICT (transição não permitida)
+     */
+    Vehicle changeStatus(Long vehicleId, VehicleStatus status) throws BusinessException;
 
     /**
      * Lista veículos aplicando filtros opcionais e combináveis (filtros nulos são ignorados).

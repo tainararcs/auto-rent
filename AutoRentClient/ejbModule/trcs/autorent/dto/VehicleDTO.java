@@ -3,10 +3,14 @@ package trcs.autorent.dto;
 import java.io.Serializable;
 
 import jakarta.json.bind.annotation.JsonbPropertyOrder;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
 
 /**
  * Representação de um veículo exposta pelas APIs. Na entrada, a agência é informada por {@code agenciaId}.
+ * No XML de importação, cada tag ({@code <placa>}, {@code <marca>}...) corresponde a um atributo desta classe.
  */
+@XmlAccessorType(XmlAccessType.FIELD)
 @JsonbPropertyOrder({"id", "placa", "marca", "modelo", "ano", "categoria", "valorDiaria", "status", "agenciaId", "agencia"})
 public class VehicleDTO implements Serializable {
 

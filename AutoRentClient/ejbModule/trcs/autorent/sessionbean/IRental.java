@@ -36,6 +36,16 @@ public interface IRental extends Crud<Rental> {
      * @throws BusinessException NOT_FOUND se o utilizador não existir
      */
     List<Rental> getRentalsByUser(Long userId) throws BusinessException;
+
+    /**
+     * Retorna as locações ativas (veículo retirado e ainda não devolvido) de um cliente,
+     * com veículo e agências de retirada e devolução carregados.
+     *
+     * @param userId O ID do utilizador/cliente
+     * @return Lista de locações ativas do cliente
+     * @throws BusinessException VALIDATION (ID ausente) ou NOT_FOUND (cliente inexistente)
+     */
+    List<Rental> getActiveRentalsByUser(Long userId) throws BusinessException;
     
     /**
      * Retorna as locações com base na cidade da agência de retirada.

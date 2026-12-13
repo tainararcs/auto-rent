@@ -3,6 +3,7 @@ package trcs.autorent.sessionbean;
 import java.util.Map;
 
 import jakarta.ejb.Remote;
+import trcs.autorent.dto.FleetDashboardDTO;
 
 /**
  * Interface remota para o catálogo e estatísticas globais da frota.
@@ -57,4 +58,12 @@ public interface IFleet {
 	 * @return Um {@link Map} onde a chave é o ID da agência e o valor é a quantidade de veículos disponíveis
 	 */
 	Map<Long, Long> getAvailableByAgency();
+
+	/**
+	 * Calcula os indicadores atuais da frota (total e contagem por status) com uma
+	 * única consulta agregada ao banco, retornando tudo em uma só chamada remota.
+	 *
+	 * @return Os indicadores da frota
+	 */
+	FleetDashboardDTO getDashboard();
 }

@@ -9,7 +9,7 @@ import trcs.autorent.dto.RentalRequestDTO;
 import trcs.autorent.exception.BusinessException;
 import trcs.autorent.exception.BusinessException.Type;
 import trcs.autorent.model.Rental;
-import trcs.autorent.rest.mapper.RentalMapper;
+import trcs.autorent.mapper.RentalMapper;
 import trcs.autorent.sessionbean.IRental;
 
 /**

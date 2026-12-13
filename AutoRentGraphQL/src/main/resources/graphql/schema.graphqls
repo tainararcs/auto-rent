@@ -1,0 +1,85 @@
+# API GraphQL do AutoRent — consultas agregadas (não é um CRUD completo).
+# Os nomes seguem o contrato do enunciado; os valores de enum seguem o sistema:
+#   categoria: CAR | MOTORCYCLE | UTILITY
+#   status do veículo: AVAILABLE | RENTED | RESERVED | MAINTENANCE
+#   status da locação: RESERVED | ACTIVE | COMPLETED | CANCELED
+
+type Query {
+    "Veículo pela placa, com a agência à qual está vinculado."
+    veiculoByPlaca(placa: String!): Veiculo
+
+    "Veículos disponíveis; os filtros são opcionais e combináveis."
+    veiculosDisponiveis(filtro: VeiculoFiltro): [Veiculo]
+
+    "Locações ativas do cliente, com veículo e agências de retirada e devolução."
+    locacoesAtivasCliente(clienteId: ID!): [Locacao]
+
+    "Indicadores gerais da frota, calculados em uma única consulta agregada."
+    dashboardFrota: Dashboard
+}
+
+type Mutation {
+    "Cadastra um veículo com status inicial AVAILABLE. A placa deve ser única."
+    cadastrarVeiculo(veiculo: VeiculoInput): Veiculo
+
+    "Altera o status respeitando as transições permitidas (AVAILABLE <-> MAINTENANCE)."
+    alterarStatusVeiculo(veiculoId: ID!, status: String!): Veiculo
+}
+
+input VeiculoFiltro {
+    agenciaId: ID
+    categoria: String
+}
+
+input VeiculoInput {
+    placa: String!
+    marca: String!
+    modelo: String!
+    ano: Int!
+    categoria: String!
+    valorDiaria: Float!
+    agenciaId: ID!
+}
+
+type Veiculo {
+    id: ID
+    placa: String
+    marca: String
+    modelo: String
+    ano: Int
+    categoria: String
+    valorDiaria: Float
+    status: String
+    agencia: Agencia
+}
+
+type Agencia {
+    id: ID
+    nome: String
+    endereco: String
+    cidade: String
+    telefone: String
+}
+
+type Locacao {
+    id: ID
+    clienteId: ID
+    clienteNome: String
+    veiculo: Veiculo
+    agenciaRetirada: Agencia
+    agenciaDevolucao: Agencia
+    dataRetirada: String
+    dataPrevDevolucao: String
+    dataRetiradaEfetiva: String
+    dataDevolucao: String
+    status: String
+    valorTotal: Float
+}
+
+type Dashboard {
+    totalVeiculos: Int
+    totalDisponiveis: Int
+    totalAlugados: Int
+    totalReservados: Int
+    totalManutencao: Int
+}

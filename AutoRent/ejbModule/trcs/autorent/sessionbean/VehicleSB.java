@@ -11,6 +11,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import trcs.autorent.util.Utils;
 import jakarta.persistence.TypedQuery;
+import trcs.autorent.enums.RentalStatus;
 import trcs.autorent.enums.VehicleCategory;
 import trcs.autorent.enums.VehicleStatus;
 import trcs.autorent.exception.BusinessException;
@@ -44,7 +45,7 @@ public class VehicleSB implements IVehicle {
 		validateFields(vehicle);
 		Agency agency = findAgency(vehicle.getAgency());
 
-		if (findByPlate(vehicle.getPlate()) != null)
+		if (findManagedByPlate(vehicle.getPlate()) != null)
 			throw new BusinessException(Type.CONFLICT, String.format("Já existe um veículo cadastrado com a placa %s", vehicle.getPlate()));
 
 		Vehicle newVehicle = new Vehicle(vehicle.getPlate(), vehicle.getBrand(), vehicle.getModel(), vehicle.getYear(),
@@ -73,7 +74,7 @@ public class VehicleSB implements IVehicle {
 
 		validateFields(data);
 
-		Vehicle samePlate = findByPlate(data.getPlate());
+		Vehicle samePlate = findManagedByPlate(data.getPlate());
 		if (samePlate != null && !samePlate.getId().equals(vehicle.getId()))
 			throw new BusinessException(Type.CONFLICT, String.format("Já existe outro veículo cadastrado com a placa %s", data.getPlate()));
 
@@ -209,14 +210,71 @@ public class VehicleSB implements IVehicle {
 	}
 
 	/**
-	 * Busca um veículo pela placa (sem diferenciar maiúsculas/minúsculas).
-	 *
-	 * @return O veículo encontrado ou null
+	 * {@inheritDoc}
 	 */
-	private Vehicle findByPlate(String plate) {
+	@Override
+	public Vehicle findByPlate(String plate) {
+		return detachForTransfer(findManagedByPlate(plate));
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	public Vehicle changeStatus(Long vehicleId, VehicleStatus status) throws BusinessException {
+		if (vehicleId == null) throw new BusinessException("Informe o ID do veículo");
+		if (status == null) throw new BusinessException("Informe o novo status do veículo");
+
+		Vehicle vehicle = em.find(Vehicle.class, vehicleId, LockModeType.PESSIMISTIC_WRITE);
+		if (vehicle == null) throw new BusinessException(Type.NOT_FOUND, String.format("Veículo %d não encontrado", vehicleId));
+
+		VehicleStatus current = vehicle.getStatus();
+		if (current == status)
+			throw new BusinessException(Type.CONFLICT, String.format("O veículo %s já está com o status %s", vehicle.getPlate(), status.name()));
+
+		if (!isManualTransitionAllowed(current, status))
+			throw new BusinessException(Type.CONFLICT, String.format(
+					"Transição de status não permitida: %s → %s. Reservas, retiradas e devoluções devem ser feitas pelo fluxo de locação",
+					current, status));
+
+		if (hasOpenRental(vehicleId))
+			throw new BusinessException(Type.CONFLICT, String.format("O veículo %s possui locação reservada ou em andamento", vehicle.getPlate()));
+
+		vehicle.setStatus(status);
+		em.flush();
+		return detachForTransfer(vehicle);
+	}
+
+	/**
+	 * Transições que podem ser feitas manualmente. RESERVED e RENTED dependem do
+	 * fluxo de locação (RentalSB) e por isso não entram aqui.
+	 */
+	private static boolean isManualTransitionAllowed(VehicleStatus from, VehicleStatus to) {
+		return (from == VehicleStatus.AVAILABLE && to == VehicleStatus.MAINTENANCE)
+				|| (from == VehicleStatus.MAINTENANCE && to == VehicleStatus.AVAILABLE);
+	}
+
+	/**
+	 * Verifica se o veículo possui alguma locação reservada ou em andamento.
+	 */
+	private boolean hasOpenRental(Long vehicleId) {
+		Long count = em.createQuery("SELECT COUNT(r) FROM Rental r WHERE r.vehicle.id = :id AND r.status IN (:reserved, :active)", Long.class)
+				.setParameter("id", vehicleId)
+				.setParameter("reserved", RentalStatus.RESERVED)
+				.setParameter("active", RentalStatus.ACTIVE)
+				.getSingleResult();
+		return count > 0;
+	}
+
+	/**
+	 * Busca um veículo pela placa (sem diferenciar maiúsculas/minúsculas), com a agência carregada.
+	 *
+	 * @return O veículo encontrado (ainda gerenciado) ou null
+	 */
+	private Vehicle findManagedByPlate(String plate) {
 		if (plate == null || plate.isBlank()) return null;
 
-		List<Vehicle> result = em.createQuery("SELECT v FROM Vehicle v WHERE UPPER(v.plate) = :plate", Vehicle.class)
+		List<Vehicle> result = em.createQuery("SELECT v FROM Vehicle v JOIN FETCH v.agency WHERE UPPER(v.plate) = :plate", Vehicle.class)
 				.setParameter("plate", normalizePlate(plate))
 				.setMaxResults(1)
 				.getResultList();

@@ -11,8 +11,8 @@ import trcs.autorent.enums.VehicleStatus;
 import trcs.autorent.exception.BusinessException;
 import trcs.autorent.exception.BusinessException.Type;
 import trcs.autorent.model.Agency;
-import trcs.autorent.rest.mapper.AgencyMapper;
-import trcs.autorent.rest.mapper.VehicleMapper;
+import trcs.autorent.mapper.AgencyMapper;
+import trcs.autorent.mapper.VehicleMapper;
 import trcs.autorent.sessionbean.IAgency;
 import trcs.autorent.sessionbean.IVehicle;
 
