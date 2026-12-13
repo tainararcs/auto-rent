@@ -2,6 +2,7 @@ package trcs.autorent.rest.resource;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -18,6 +19,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import trcs.autorent.dto.FrotaDTO;
 import trcs.autorent.dto.VehicleDTO;
 import trcs.autorent.exception.BusinessException;
 import trcs.autorent.rest.service.VeiculoRestService;
@@ -30,6 +32,7 @@ import trcs.autorent.rest.service.VeiculoRestService;
  *   <li>GET  /api/veiculos/{id} → 200, 404</li>
  *   <li>PUT  /api/veiculos/{id} (JSON) → 200, 400, 404, 409</li>
  *   <li>GET  /api/veiculos?agencia=&amp;categoria=&amp;status= → 200, 400, 404</li>
+ *   <li>POST /api/veiculos/importacao (XML ou JSON) → 200 com relatório, 400</li>
  * </ul>
  */
 @Path("/veiculos")
@@ -79,6 +82,17 @@ public class VeiculoResource {
 		VehicleDTO saved = service.cadastrar(dto);
 		URI location = uriInfo.getAbsolutePathBuilder().path(String.valueOf(saved.getId())).build();
 		return Response.created(location).entity(saved).build();   // 201
+	}
+
+	/**
+	 * Importação de veículos de parceiros (Parte 3). Aceita o arquivo em XML ou JSON e devolve
+	 * 200 com o relatório (placas criadas, ignoradas e erros).
+	 */
+	@POST
+	@Path("/importacao")
+	@Consumes({ MediaType.APPLICATION_XML, MediaType.APPLICATION_JSON })
+	public Map<String, List<String>> importar(FrotaDTO frota) throws BusinessException {
+		return service.importar(frota);
 	}
 
 	@PUT
