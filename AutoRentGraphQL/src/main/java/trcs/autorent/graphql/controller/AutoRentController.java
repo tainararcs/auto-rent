@@ -30,22 +30,22 @@ import trcs.autorent.sessionbean.IVehicle;
 @Controller
 public class AutoRentController {
 
-	private final IVehicle vehicleBean;
-	private final IAgency agencyBean;
-	private final IRental rentalBean;
-	private final IFleet fleetBean;
+	private final IVehicle iVehicle;
+	private final IAgency iAgency;
+	private final IRental iRental;
+	private final IFleet iFleet;
 
-	public AutoRentController(IVehicle vehicleBean, IAgency agencyBean, IRental rentalBean, IFleet fleetBean) {
-		this.vehicleBean = vehicleBean;
-		this.agencyBean = agencyBean;
-		this.rentalBean = rentalBean;
-		this.fleetBean = fleetBean;
+	public AutoRentController(IVehicle iVehicle, IAgency iAgency, IRental iRental, IFleet iFleet) {
+		this.iVehicle = iVehicle;
+		this.iAgency = iAgency;
+		this.iRental = iRental;
+		this.iFleet = iFleet;
 	}
 
 	@QueryMapping(name = "veiculoByPlaca")
 	public VehicleDTO findVehicleByPlate(@Argument("placa") String plate) throws BusinessException {
 		if (plate.isBlank()) throw new BusinessException("Informe a placa do veículo");
-		return VehicleMapper.toDTO(vehicleBean.findByPlate(plate));
+		return VehicleMapper.toDTO(iVehicle.findByPlate(plate));
 	}
 
 	/** Available vehicles; both filters are optional and combinable. */
@@ -54,30 +54,30 @@ public class AutoRentController {
 		Long agencyId = (filter != null) ? filter.agenciaId() : null;
 		VehicleCategory category = VehicleMapper.toEnum(VehicleCategory.class, (filter != null) ? filter.categoria() : null);
 
-		if (agencyId != null && agencyBean.findById(agencyId) == null)
+		if (agencyId != null && iAgency.findById(agencyId) == null)
 			throw new BusinessException(Type.NOT_FOUND, "Agência " + agencyId + " não encontrada");
 
-		return vehicleBean.search(agencyId, category, VehicleStatus.AVAILABLE).stream().map(VehicleMapper::toDTO).toList();
+		return iVehicle.search(agencyId, category, VehicleStatus.AVAILABLE).stream().map(VehicleMapper::toDTO).toList();
 	}
 
 	@QueryMapping(name = "locacoesAtivasCliente")
 	public List<RentalDTO> findActiveRentals(@Argument("clienteId") Long clientId) throws BusinessException {
-		return rentalBean.getActiveRentalsByUser(clientId).stream().map(RentalMapper::toDTO).toList();
+		return iRental.getActiveRentalsByUser(clientId).stream().map(RentalMapper::toDTO).toList();
 	}
 
 	/** One remote call, resolved by the EJB with a single aggregated query. */
 	@QueryMapping(name = "dashboardFrota")
 	public FleetDashboardDTO getFleetDashboard() {
-		return fleetBean.getDashboard();
+		return iFleet.getDashboard();
 	}
 
 	@MutationMapping(name = "cadastrarVeiculo")
 	public VehicleDTO createVehicle(@Argument("veiculo") VehicleDTO vehicle) throws BusinessException {
-		return VehicleMapper.toDTO(vehicleBean.create(VehicleMapper.toEntity(vehicle)));
+		return VehicleMapper.toDTO(iVehicle.create(VehicleMapper.toEntity(vehicle)));
 	}
 
 	@MutationMapping(name = "alterarStatusVeiculo")
 	public VehicleDTO changeVehicleStatus(@Argument("veiculoId") Long vehicleId, @Argument("status") String status) throws BusinessException {
-		return VehicleMapper.toDTO(vehicleBean.changeStatus(vehicleId, VehicleMapper.toEnum(VehicleStatus.class, status)));
+		return VehicleMapper.toDTO(iVehicle.changeStatus(vehicleId, VehicleMapper.toEnum(VehicleStatus.class, status)));
 	}
 }

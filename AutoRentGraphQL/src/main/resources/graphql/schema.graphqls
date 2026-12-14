@@ -1,5 +1,5 @@
-# API GraphQL do AutoRent — consultas agregadas (não é um CRUD completo).
-# Os nomes seguem o contrato do enunciado; os valores de enum seguem o sistema:
+# API GraphQL do AutoRent — consultas agregadas (
+# Seguem o contrato e os valores de enum seguem o sistema:
 #   categoria: CAR | MOTORCYCLE | UTILITY
 #   status do veículo: AVAILABLE | RENTED | RESERVED | MAINTENANCE
 #   status da locação: RESERVED | ACTIVE | COMPLETED | CANCELED
