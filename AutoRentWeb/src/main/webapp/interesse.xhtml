@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:pt="http://xmlns.jcp.org/jsf/passthrough">
+
+	<!-- Agência e categoria podem vir pré-preenchidas pelo botão "Avise-me" da listagem de veículos -->
+	<f:metadata>
+		<f:viewParam name="agencyId" value="#{interestMB.agencyId}" />
+		<f:viewParam name="category" value="#{interestMB.category}" />
+	</f:metadata>
+
+	<h:head>
+		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>AutoRent - Avise-me</title>
+		<link rel="stylesheet" href="#{request.contextPath}/resources/css/app.css" />
+		<h:outputStylesheet library="css" name="app.css" />
+		<link rel="icon" href="#{request.contextPath}/resources/icon/icon-car.png" type="image/png" />
+	</h:head>
+
+	<h:body styleClass="app-body">
+		<ui:include src="header.xhtml" />
+
+		<main class="main-content">
+			<div class="content-wrapper">
+
+				<div class="page-header">
+					<div class="page-title-group">
+						<h1>Avise-me quando houver veículo</h1>
+						<p>Não encontrou veículo disponível? Cadastre seu interesse e você será notificado assim que um veículo da categoria ficar disponível na agência</p>
+					</div>
+				</div>
+
+				<!-- Erros de validação dos campos (obrigatórios, datas) -->
+				<h:messages globalOnly="false" id="formMessages" />
+
+				<h:panelGroup layout="block" styleClass="notice-error" rendered="#{not empty interestMB.errorMessage}">
+					<i class="bi bi-exclamation-circle-fill"></i>
+					<span>#{interestMB.errorMessage}</span>
+				</h:panelGroup>
+
+				<h:panelGroup layout="block" styleClass="notice-success" rendered="#{not empty interestMB.successMessage}">
+					<i class="bi bi-check-circle-fill"></i>
+					<span>#{interestMB.successMessage}</span>
+				</h:panelGroup>
+
+				<div class="form-card">
+					<div class="form-card-header">
+						<div class="form-card-header-icon">
+							<i class="bi bi-bell-fill"></i>
+						</div>
+						<div class="form-card-header-text">
+							<h2>Cadastrar Interesse</h2>
+							<p>O aviso é apenas informativo: ele não reserva o veículo automaticamente</p>
+						</div>
+					</div>
+
+					<div class="form-card-body">
+						<h:form id="interestForm">
+							<div class="rental-form-grid">
+
+								<div class="form-row two-columns">
+									<div class="form-group">
+										<h:outputLabel for="agency" value="Agência *" styleClass="form-label" />
+										<h:selectOneMenu id="agency" value="#{interestMB.agencyId}" required="true" requiredMessage="Selecione a agência" styleClass="form-control">
+											<f:selectItem itemLabel="Selecione a Agência" itemValue="" />
+											<f:selectItems value="#{interestMB.agenciesList}" var="a" itemLabel="#{a.name} - #{a.city}" itemValue="#{a.id}" />
+										</h:selectOneMenu>
+									</div>
+
+									<div class="form-group">
+										<h:outputLabel for="category" value="Categoria *" styleClass="form-label" />
+										<h:selectOneMenu id="category" value="#{interestMB.category}" required="true" requiredMessage="Selecione a categoria" styleClass="form-control">
+											<f:selectItem itemLabel="Selecione a Categoria" itemValue="" />
+											<f:selectItems value="#{interestMB.categories}" var="c" itemLabel="#{c.category}" itemValue="#{c}" />
+										</h:selectOneMenu>
+									</div>
+								</div>
+
+								<div class="form-row two-columns">
+									<div class="form-group">
+										<h:outputLabel for="pickupDate" value="Data de Retirada Desejada *" styleClass="form-label" />
+										<h:inputText id="pickupDate" value="#{interestMB.pickupDate}" required="true" requiredMessage="Informe a data de retirada" converterMessage="Data de retirada inválida" styleClass="form-control" pt:type="date" pt:min="#{interestMB.today}">
+											<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+										</h:inputText>
+									</div>
+
+									<div class="form-group">
+										<h:outputLabel for="returnDate" value="Data de Devolução Prevista *" styleClass="form-label" />
+										<h:inputText id="returnDate" value="#{interestMB.returnDate}" required="true" requiredMessage="Informe a data de devolução" converterMessage="Data de devolução inválida" styleClass="form-control" pt:type="date" pt:min="#{interestMB.today}">
+											<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+										</h:inputText>
+									</div>
+								</div>
+							</div>
+
+							<div class="form-actions">
+								<h:link outcome="listvehicle" value="Ver frota" styleClass="btn btn-secondary" />
+								<h:commandButton id="btnSubscribe" value="Quero ser avisado" action="#{interestMB.subscribe}" styleClass="btn btn-primary btn-lg" />
+							</div>
+						</h:form>
+					</div>
+				</div>
+
+				<!-- Interesses já cadastrados pelo usuário logado -->
+				<div class="page-header interest-list-header">
+					<div class="page-title-group">
+						<h2>Meus Interesses</h2>
+						<p>Você recebe um aviso quando um veículo da categoria ficar disponível na agência, enquanto o período não tiver terminado</p>
+					</div>
+				</div>
+
+				<div class="table-responsive">
+					<h:dataTable value="#{interestMB.myInterests}" var="i" styleClass="data-table" rendered="#{not empty interestMB.myInterests}">
+						<h:column>
+							<f:facet name="header">ID</f:facet>
+							<strong>##{i.id}</strong>
+						</h:column>
+						<h:column>
+							<f:facet name="header">Agência</f:facet>
+							<i class="bi bi-geo-alt text-muted cell-icon"></i>#{i.agency.name}
+						</h:column>
+						<h:column>
+							<f:facet name="header">Categoria</f:facet>
+							#{i.category.category}
+						</h:column>
+						<h:column>
+							<f:facet name="header">Retirada</f:facet>
+							<h:outputText value="#{i.pickupDate}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy" /></h:outputText>
+						</h:column>
+						<h:column>
+							<f:facet name="header">Devolução</f:facet>
+							<h:outputText value="#{i.expectedReturnDate}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy" /></h:outputText>
+						</h:column>
+						<h:column>
+							<f:facet name="header">Inscrito em</f:facet>
+							<h:outputText value="#{i.subscriptionDate}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm" /></h:outputText>
+						</h:column>
+					</h:dataTable>
+
+					<h:panelGroup layout="block" styleClass="catalog-empty" rendered="#{empty interestMB.myInterests}">
+						<i class="bi bi-bell-slash"></i> Você ainda não cadastrou nenhum interesse.
+					</h:panelGroup>
+				</div>
+			</div>
+		</main>
+	</h:body>
+</html>

@@ -4,6 +4,7 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.ejb.EJB;
 import jakarta.ejb.Remote;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
@@ -16,6 +17,7 @@ import trcs.autorent.enums.VehicleCategory;
 import trcs.autorent.enums.VehicleStatus;
 import trcs.autorent.exception.BusinessException;
 import trcs.autorent.exception.BusinessException.Type;
+import trcs.autorent.messaging.AvailabilityNotifier;
 import trcs.autorent.model.Agency;
 import trcs.autorent.model.Vehicle;
 
@@ -31,6 +33,10 @@ public class VehicleSB implements IVehicle {
 
 	@PersistenceContext(unitName = Utils.DATABASE_NAME)
 	private EntityManager em;
+
+	/** Gera as notificações de disponibilidade (mensageria) quando um veículo fica disponível. */
+	@EJB
+	private AvailabilityNotifier availabilityNotifier;
 
 	/**
 	 * Cadastra um novo veículo. Valida os campos, a unicidade da placa e a existência da agência 
@@ -48,12 +54,14 @@ public class VehicleSB implements IVehicle {
 		if (findManagedByPlate(vehicle.getPlate()) != null)
 			throw new BusinessException(Type.CONFLICT, String.format("Já existe um veículo cadastrado com a placa %s", vehicle.getPlate()));
 
-		Vehicle newVehicle = new Vehicle(vehicle.getPlate(), vehicle.getBrand(), vehicle.getModel(), vehicle.getYear(),
-				vehicle.getCategory(), vehicle.getDailyRate(), agency, null);
+		Vehicle newVehicle = new Vehicle(vehicle.getPlate(), vehicle.getBrand(), vehicle.getModel(), vehicle.getYear(), vehicle.getCategory(), vehicle.getDailyRate(), agency, null);
 		newVehicle.setStatus(VehicleStatus.AVAILABLE); 
 
 		em.persist(newVehicle);
 		em.flush();
+
+		// Um veículo novo já entra disponível: pode atender interessados da categoria na agência.
+		availabilityNotifier.vehicleBecameAvailable(newVehicle);
 		return detachForTransfer(newVehicle);
 	}
 
@@ -204,8 +212,12 @@ public class VehicleSB implements IVehicle {
 	    Vehicle vehicle = em.find(Vehicle.class, vehicleId);
 	    if (vehicle == null) return false;
 
+	    VehicleStatus previous = vehicle.getStatus();
 	    vehicle.setStatus(status);
 	    em.merge(vehicle);
+
+	    if (status == VehicleStatus.AVAILABLE && previous != VehicleStatus.AVAILABLE)
+	    	availabilityNotifier.vehicleBecameAvailable(vehicle);
 	    return true;
 	}
 
@@ -242,6 +254,10 @@ public class VehicleSB implements IVehicle {
 
 		vehicle.setStatus(status);
 		em.flush();
+
+		// Ex.: MAINTENANCE → AVAILABLE (também usado pela mutation GraphQL alterarStatusVeiculo).
+		if (status == VehicleStatus.AVAILABLE)
+			availabilityNotifier.vehicleBecameAvailable(vehicle);
 		return detachForTransfer(vehicle);
 	}
 

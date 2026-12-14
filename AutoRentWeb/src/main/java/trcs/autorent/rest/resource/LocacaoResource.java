@@ -1,6 +1,7 @@
 package trcs.autorent.rest.resource;
 
 import java.net.URI;
+import java.util.Map;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -29,6 +30,7 @@ import trcs.autorent.rest.service.LocacaoRestService;
  *   <li>GET   /api/locacoes/{id} → 200, 404</li>
  *   <li>PATCH /api/locacoes/{id}/retirada → 200, 404, 409</li>
  *   <li>PATCH /api/locacoes/{id}/devolucao?agenciaDevolucaoId= → 200, 404, 409</li>
+ *   <li>POST  /api/locacoes/atrasos/verificacao → 200 (publica as notificações de atraso pendentes)</li>
  * </ul>
  */
 @Path("/locacoes")
@@ -71,5 +73,15 @@ public class LocacaoResource {
 	public RentalDTO registrarDevolucao(@PathParam("id") Long id, 
 			@QueryParam("agenciaDevolucaoId") Long agenciaDevolucaoId) throws BusinessException {
 		return service.registrarDevolucao(id, agenciaDevolucaoId);
+	}
+
+	/**
+	 * Verificação explícita de atrasos: publica uma notificação (mensageria) para cada locação
+	 * em atraso ainda não notificada. A mesma verificação roda de hora em hora no servidor.
+	 */
+	@POST
+	@Path("/atrasos/verificacao")
+	public Map<String, Integer> verificarAtrasos() {
+		return Map.of("notificacoesPublicadas", service.verificarAtrasos());
 	}
 }

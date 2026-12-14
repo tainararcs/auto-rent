@@ -78,6 +78,21 @@
 			        </h:form>
 			    </div>
 			
+			    <!-- Sem veículo disponível da categoria na agência filtrada: oferece o cadastro de interesse -->
+			    <h:panelGroup layout="block" styleClass="notify-banner" rendered="#{vehicleMB.notifyOffer}">
+			    	<i class="bi bi-bell-fill notify-banner-icon"></i>
+			    	<div class="notify-banner-text">
+			    		<strong>Nenhum veículo da categoria #{vehicleMB.selectedCategory.category} disponível na agência #{vehicleMB.selectedAgencyName}.</strong>
+			    		<span>Cadastre seu interesse e avisaremos assim que um ficar disponível.</span>
+			    	</div>
+			    	<h:link outcome="interesse" styleClass="btn btn-primary">
+			    		<f:param name="agencyId" value="#{vehicleMB.selectedAgencyId}" />
+			    		<f:param name="category" value="#{vehicleMB.selectedCategory}" />
+			    		<i class="bi bi-bell"></i>
+			    		<span>Avise-me</span>
+			    	</h:link>
+			    </h:panelGroup>
+
 			    <!-- Catálogo de Veículos em Cards -->
 			    <div class="catalog-grid">
 			    	<ui:repeat value="#{vehicleMB.vehiclesList}" var="v">
@@ -123,20 +138,6 @@
 			    				<f:param name="accessoryId" value="#{vehicleMB.accessoryId}" disable="#{empty vehicleMB.accessoryId}" />
 			    			</h:link>
 			    			<h:outputText value="Indisponível" styleClass="btn catalog-card-action is-disabled" rendered="#{v.status.name() != 'AVAILABLE'}" />
-
-			    			<details class="catalog-card-details">
-			    				<summary><span class="label-show">Mostrar detalhes</span><span class="label-hide">Ocultar detalhes</span></summary>
-			    				<dl class="catalog-detail-list">
-			    					<div><dt><i class="bi bi-hash"></i>ID</dt><dd>#{v.id}</dd></div>
-			    					<div><dt><i class="bi bi-tag"></i>Marca</dt><dd>#{v.brand}</dd></div>
-			    					<div><dt><i class="bi bi-card-text"></i>Modelo</dt><dd>#{v.model}</dd></div>
-			    					<div><dt><i class="bi bi-calendar3"></i>Ano</dt><dd>#{v.year}</dd></div>
-			    					<div><dt><i class="bi bi-grid"></i>Categoria</dt><dd>#{v.category.category}</dd></div>
-			    					<div><dt><i class="bi bi-credit-card-2-front"></i>Placa</dt><dd>#{v.plate}</dd></div>
-			    					<div><dt><i class="bi bi-activity"></i>Status</dt><dd>#{v.status.status}</dd></div>
-			    					<div><dt><i class="bi bi-geo-alt"></i>Agência alocada</dt><dd>#{v.agency.name}</dd></div>
-			    				</dl>
-			    			</details>
 
 			    		</article>
 			    	</ui:repeat>

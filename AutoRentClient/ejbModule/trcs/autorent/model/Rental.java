@@ -66,7 +66,13 @@ public class Rental implements Serializable {
 
 	/** Data em que ocorreu a devolução real do veículo. */
 	private LocalDate returnDate;
-	
+
+	/**
+	 * Data em que o atraso desta locação foi notificado pela mensageria.
+	 * Preenchido uma única vez, evita publicar a mesma ocorrência de atraso mais de uma vez.
+	 */
+	private LocalDate overdueNotifiedAt;
+
 	/** Estado atual da locação (Enum). */
 	@Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -302,6 +308,24 @@ public class Rental implements Serializable {
      */
 	public void setReturnDate(LocalDate returnDate) {
 		this.returnDate = returnDate;
+	}
+
+	/**
+	 * Retorna a data em que o atraso foi notificado (null se nunca foi).
+	 *
+	 * @return Data da notificação de atraso
+	 */
+	public LocalDate getOverdueNotifiedAt() {
+		return overdueNotifiedAt;
+	}
+
+	/**
+	 * Define a data em que o atraso foi notificado.
+	 *
+	 * @param overdueNotifiedAt Data da notificação de atraso
+	 */
+	public void setOverdueNotifiedAt(LocalDate overdueNotifiedAt) {
+		this.overdueNotifiedAt = overdueNotifiedAt;
 	}
 
 	/**

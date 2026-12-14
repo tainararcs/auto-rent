@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<application xmlns="https://jakarta.ee/xml/ns/jakartaee"
-             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-             xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/application_10.xsd"
-             version="10">
+<application xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://jakarta.ee/xml/ns/jakartaee" xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/application_10.xsd" version="10">
   <display-name>AutoRentEAR</display-name>
+  <!-- Inicia os módulos na ordem listada: o serviço de notificações declara a fila usada pelo núcleo. -->
+  <initialize-in-order>true</initialize-in-order>
+  <module>
+    <ejb>AutoRentNotification.jar</ejb>
+  </module>
   <module>
     <ejb>AutoRent.jar</ejb>
   </module>
@@ -13,5 +15,4 @@
       <context-root>/AutoRentWeb</context-root>
     </web>
   </module>
-  <library-directory>lib</library-directory>
 </application>

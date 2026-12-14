@@ -77,4 +77,13 @@ public interface IRental extends Crud<Rental> {
 	 * @throws BusinessException NOT_FOUND (locação/agência inexistente) ou CONFLICT (não retirada ou já devolvida)
 	 */
     Rental registerReturn(Long rentalId, Long returnAgencyId) throws BusinessException;
+
+	/**
+	 * Verifica as locações em atraso ({@code dueDate < hoje} e {@code returnDate IS NULL}, com a locação em andamento) 
+	 * e publica uma notificação {@code LOCACAO_EM_ATRASO} para cada uma que ainda não tenha sido notificada. 
+	 * Cada ocorrência de atraso é notificada uma única vez.
+	 *
+	 * @return Quantidade de notificações de atraso publicadas nesta verificação
+	 */
+	int checkOverdueRentals();
 }

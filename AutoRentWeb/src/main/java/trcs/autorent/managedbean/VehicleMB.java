@@ -40,6 +40,9 @@ public class VehicleMB implements Serializable {
     /** Acessório escolhido previamente na listagem de acessórios, repassado ao formulário de locação. */
     private Long accessoryId;
 
+    /** Indica que, para a agência e a categoria filtradas, não há veículo disponível (oferece o "Avise-me"). */
+    private boolean notifyOffer;
+
     /**
      * Inicializa carregando todos os veículos e agências por padrão.
      */
@@ -56,9 +59,11 @@ public class VehicleMB implements Serializable {
     public void filter() {
         List<Vehicle> allVehicles = iVehicle.listAll();
         List<Vehicle> filtered = new ArrayList<>();
+        boolean availableInSelection = false;
         
         if (allVehicles != null) {
         	for (Vehicle vehicle : allVehicles) {
+        		if (isAvailableIn(vehicle, selectedAgencyId, selectedCategory)) availableInSelection = true;
         		if (selectedCategory != null && vehicle.getCategory() != selectedCategory) continue;
         		if (selectedStatus != null && vehicle.getStatus() != selectedStatus) continue;
         		if (selectedAgencyId != null && (vehicle.getAgency() == null || !selectedAgencyId.equals(vehicle.getAgency().getId()))) continue;
@@ -67,6 +72,13 @@ public class VehicleMB implements Serializable {
         }
         
         vehiclesList = filtered;
+        // Só faz sentido oferecer o aviso quando agência e categoria estão definidas e nada está disponível.
+        notifyOffer = selectedAgencyId != null && selectedCategory != null && !availableInSelection;
+    }
+
+    private static boolean isAvailableIn(Vehicle vehicle, Long agencyId, VehicleCategory category) {
+    	return vehicle.getStatus() == VehicleStatus.AVAILABLE && vehicle.getCategory() == category
+    			&& vehicle.getAgency() != null && vehicle.getAgency().getId().equals(agencyId);
     }
 
     /** Limpa os filtros aplicados e restaura a lista completa. */
@@ -74,12 +86,26 @@ public class VehicleMB implements Serializable {
         selectedCategory = null;
         selectedStatus = null;
         selectedAgencyId = null;
+        notifyOffer = false;
         vehiclesList = iVehicle.listAll();
     }
     
     /** Retorna a lista de agências para o filtro. */
     public List<Agency> getAgenciesList() {
     	return agenciesList;
+    }
+    
+    /** Indica se deve ser oferecido o cadastro de interesse ("Avise-me") para a seleção atual. */
+    public boolean isNotifyOffer() {
+    	return notifyOffer;
+    }
+
+    /** Retorna o nome da agência selecionada no filtro (ou null). */
+    public String getSelectedAgencyName() {
+    	if (selectedAgencyId == null) return null;
+    	for (Agency agency : agenciesList)
+    		if (selectedAgencyId.equals(agency.getId())) return agency.getName();
+    	return null;
     }
     
     /** Retorna o ID da agência selecionada para filtro. */

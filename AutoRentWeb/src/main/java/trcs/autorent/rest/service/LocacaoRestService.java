@@ -48,4 +48,13 @@ public class LocacaoRestService {
 	public RentalDTO registrarDevolucao(Long id, Long agenciaDevolucaoId) throws BusinessException {
 		return RentalMapper.toDTO(iRental.registerReturn(id, agenciaDevolucaoId));
 	}
+
+	/**
+	 * Dispara a verificação de atrasos no EJB, que publica as notificações na fila.
+	 *
+	 * @return Quantidade de notificações de atraso publicadas
+	 */
+	public int verificarAtrasos() {
+		return iRental.checkOverdueRentals();
+	}
 }

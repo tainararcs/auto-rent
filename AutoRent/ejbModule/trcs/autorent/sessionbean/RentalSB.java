@@ -1,10 +1,15 @@
 package trcs.autorent.sessionbean;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.ejb.EJB;
 import jakarta.ejb.Remote;
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -15,6 +20,8 @@ import trcs.autorent.enums.RentalStatus;
 import trcs.autorent.enums.VehicleStatus;
 import trcs.autorent.exception.BusinessException;
 import trcs.autorent.exception.BusinessException.Type;
+import trcs.autorent.event.RentalOverdueMessage;
+import trcs.autorent.messaging.AvailabilityNotifier;
 import trcs.autorent.model.Accessory;
 import trcs.autorent.model.Agency;
 import trcs.autorent.model.Rental;
@@ -35,6 +42,14 @@ public class RentalSB implements IRental {
 
 	@PersistenceContext(unitName = Utils.DATABASE_NAME)
 	private EntityManager em;
+
+	/** Gera as notificações de disponibilidade (mensageria) quando um veículo é devolvido. */
+	@EJB
+	private AvailabilityNotifier availabilityNotifier;
+
+	/** Evento de atraso: publicado na fila pelo NotificationPublisher após o commit. */
+	@Inject
+	private Event<RentalOverdueMessage> overdueEvent;
 
 	/**
 	 * Registra uma nova locação e reserva o veículo (RESERVED). A locação recebida
@@ -84,8 +99,7 @@ public class RentalSB implements IRental {
 
 		// Um veículo alugado/reservado/em manutenção não pode ser disponibilizado para outra locação.
 		if (vehicle.getStatus() != VehicleStatus.AVAILABLE)
-			throw new BusinessException(Type.CONFLICT, "O veículo " + vehicle.getPlate() + " não está disponível (status: "
-					+ vehicle.getStatus().getStatus() + ")");
+			throw new BusinessException(Type.CONFLICT, "O veículo " + vehicle.getPlate() + " não está disponível (status: " + vehicle.getStatus().getStatus() + ")");
 
 		// Um veículo não pode estar associado a duas locações ativas simultâneas.
 		if (hasActiveRental(vehicleId))
@@ -290,7 +304,43 @@ public class RentalSB implements IRental {
 		vehicle.setAgency(returnAgency);
 
 		em.flush();
+
+		// Avisa interessados se este for o único disponível da categoria na agência.
+		availabilityNotifier.vehicleBecameAvailable(vehicle);
 		return detachForTransfer(rental);
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>As locações encontradas são bloqueadas (PESSIMISTIC_WRITE) e marcadas com {@code overdueNotifiedAt}, 
+	 * de modo que execuções simultâneas (agendamento + chamada manual) não publiquem a mesma ocorrência duas vezes. 
+	 * As mensagens só seguem para a fila após o commit.</p>
+	 */
+	@Override
+	public int checkOverdueRentals() {
+		LocalDate today = LocalDate.now();
+		List<Rental> overdue = em.createQuery("SELECT r FROM Rental r JOIN FETCH r.client JOIN FETCH r.vehicle "
+				+ "WHERE r.status = :status AND r.dueDate < :today AND r.returnDate IS NULL AND r.overdueNotifiedAt IS NULL "
+				+ "ORDER BY r.id", Rental.class)
+				.setParameter("status", RentalStatus.ACTIVE)
+				.setParameter("today", today)
+				.setLockMode(LockModeType.PESSIMISTIC_WRITE)
+				.getResultList();
+
+		LocalDateTime now = LocalDateTime.now();
+		for (Rental rental : overdue) {
+			rental.setOverdueNotifiedAt(today);
+
+			User client = rental.getClient();
+			Vehicle vehicle = rental.getVehicle();
+			overdueEvent.fire(new RentalOverdueMessage(RentalOverdueMessage.TYPE, client.getId(), rental.getId(),
+					vehicle.getId(), vehicle.getPlate(), rental.getDueDate(), ChronoUnit.DAYS.between(rental.getDueDate(), today),
+					client.getName(), client.getEmail(), now));
+		}
+		
+		em.flush();
+		return overdue.size();
 	}
 	
 	/**
